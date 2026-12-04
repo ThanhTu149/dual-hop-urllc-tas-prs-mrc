@@ -1,57 +1,146 @@
-\section{Phân tích lỗi khối và tối ưu}
+\section{Chứng minh toán học hiệu năng BLER, Tiệm cận và Độ trễ}
 
-\subsection{Độ dài khối hữu hạn}
+\subsection{Tích phân xấp xỉ chuẩn và tuyến tính hóa dạng đóng}
 
-Để tái hiện (7) của \cite{linh}, báo cáo dùng đúng cặp tham số $r=2\beta/k$ và $k$ trong hạng phân tán. $\beta$ là số bit thông tin và CU là một lần sử dụng kênh. Với một SNR tức thời $x$, xác suất lỗi có điều kiện được xấp xỉ bởi
+Theo (7) của \cite{linh}, báo cáo giữ đúng cặp tham số $r=2\beta/k$ và $k$ trong hạng phân tán. Với SNR tức thời $x>0$, xác suất lỗi khối có điều kiện theo xấp xỉ chuẩn \cite{polyanskiy} là
 \begin{equation}
- q(x)=Q\!\left(\frac{\log_2(1+x)-r}{\sqrt{V(x)/k}}\right),\quad
- V(x)=\frac{1-(1+x)^{-2}}{(\ln 2)^2},
- \label{eq:normal}
+  q(x) = Q\!\left(\frac{\log_2(1+x)-r}{\sqrt{V(x)/k}}\right),\quad
+  V(x) = \frac{1-(1+x)^{-2}}{(\ln 2)^2},
+  \label{eq:normal}
 \end{equation}
-với $q(0)=1$ theo giới hạn. Tích phân từng phần cho lỗi trung bình chặng $i$ là
+với $q(0)=1$. Lấy kỳ vọng theo $f_i(x)$ và áp dụng tích phân từng phần (các số hạng biên triệt tiêu vì $F_i(0)=0$ và $\lim_{x\to\infty}q(x)=0$):
 \begin{equation}
- \epsilon_i=\mathbb{E}[q(X_i)]
- =\int_0^\infty F_i(x)\,[-q'(x)]\,\mathrm{d}x .
- \label{eq:normalcdf}
+  \epsilon_i = \int_0^\infty q(x)\,f_i(x)\,\mathrm{d}x
+             = \int_0^\infty F_i(x)\,\bigl[-q'(x)\bigr]\,\mathrm{d}x.
+  \label{eq:normalcdf}
 \end{equation}
-Mã đổi biến $t=\ln(1+x)$ và dùng Gauss--Legendre 128 nút tại vùng đối số $Q$ từ $-12$ đến $12$. Phần khối lượng bỏ qua tối đa $2Q(12)$ vì $0\le F_i\le1$. Mã tính $1-\exp(-x/\mu_1)$ bằng \texttt{expm1} và dùng hàm gamma chuẩn hóa cho $F_2$ để giữ độ chính xác ở vùng lỗi nhỏ.
+Đổi biến $t=\ln(1+x)$ và đặt $\xi(t)=\sqrt{k}\,(t-r\ln 2)/\sqrt{1-e^{-2t}}$, ta có $-q'(x)\,\mathrm{d}x=\frac{1}{\sqrt{2\pi}}e^{-\xi(t)^2/2}\xi'(t)\,\mathrm{d}t$. Mã mô phỏng tính \eqref{eq:normalcdf} bằng cầu phương Gauss--Legendre 128 nút trên khoảng $\xi(t)\in[-12,12]$ (sai số cắt đuôi $\le 2Q(12)<3.6\times 10^{-33}$), dùng \texttt{expm1} cho $F_1$ và hàm Gamma chuẩn hóa cho $F_2$ để bảo toàn độ chính xác ở vùng BLER nhỏ.
 
-Đặt $\theta=2^r-1$, $w=\sqrt{2\pi(2^{2r}-1)/k}$ và $\rho_{\pm}=\theta\pm w/2$. Tuyến tính hóa \cite{makki} thay $q(x)$ bằng một đoạn dốc $-1/w$ quanh $\theta$, kẹp vào $[0,1]$. Tích phân tương ứng là
+Để có biểu thức đóng, tuyến tính hóa Makki \cite{makki} thay $q(x)$ bằng đoạn thẳng dốc $q'(\theta)=-v\sqrt{k}=-1/w$ quanh $\theta=2^r-1$:
 \begin{equation}
- \epsilon_i^{\mathrm{lin}}=\frac{1}{w}
-  \int_{\max(0,\rho_-)}^{\rho_+} F_i(x)\,\mathrm{d}x .
- \label{eq:linear}
+  v = \frac{1}{\sqrt{2\pi(2^{2r}-1)}},\qquad
+  w = \frac{1}{v\sqrt{k}} = \sqrt{\frac{2\pi(2^{2r}-1)}{k}},
+  \label{eq:lin_params}
 \end{equation}
-Biên của đoạn lỗi bằng 0 là $\rho_+$, sửa chỉ số $\rho_L$ in ở nhánh cuối của (8) trong \cite{linh}.
+với hai biên $\rho_- = \theta - w/2$, $\rho_+ = \theta + w/2$ và hàm từng khúc:
+\begin{equation}
+  \Phi(x) = \begin{cases}
+    1, & x \le \rho_-, \\
+    \frac{1}{2} - \frac{x-\theta}{w}, & \rho_- < x < \rho_+, \\
+    0, & x \ge \rho_+.
+  \end{cases}
+  \label{eq:makki_phi}
+\end{equation}
+Nhánh cuối trong (8) của \cite{linh} bị in nhầm thành $\gamma_X\ge \rho_L$ thay vì $\gamma_X\ge \rho_H$ ($\rho_+$). Đặt $\tilde\rho_-=\max(0,\rho_-)$ và thay $q(x)\approx\Phi(x)$ vào \eqref{eq:normalcdf} thu được
+\begin{equation}
+  \epsilon_i^{\mathrm{lin}} = \frac{1}{w}\int_{\tilde\rho_-}^{\rho_+} F_i(x)\,\mathrm{d}x.
+  \label{eq:linear}
+\end{equation}
 
-\subsection{Quy tắc lỗi đầu cuối}
-
-Với DF chọn lọc (SDF), relay chỉ phát khi giải mã thành công. Gói gốc lỗi nếu chặng đầu thất bại hoặc chặng hai thất bại sau khi chặng đầu thành công. Đối với quy tắc FDF của (14) trong \cite{linh}, lỗi là XOR của hai biến cố lỗi chặng. Hai biểu thức lần lượt là
+\subsubsection{Dẫn xuất công thức đóng chặng 1}
+Thay khai triển nhị thức của $F_1(x)$ từ \eqref{eq:cdf1} vào \eqref{eq:linear} và tính tích phân từng số hạng mũ:
 \begin{align}
- \epsilon_{\mathrm{SDF}} &= \epsilon_1+(1-\epsilon_1)\epsilon_2,\label{eq:sdf}\\
- \epsilon_{\mathrm{FDF,XOR}} &= \epsilon_1(1-\epsilon_2)+(1-\epsilon_1)\epsilon_2.
- \label{eq:fdf}
+  \epsilon_1^{\mathrm{lin}}
+  &= \frac{1}{w}\sum_{n=1}^{p}(-1)^{n-1}\binom{p}{n}\int_{\tilde\rho_-}^{\rho_+}\!\bigl(1-e^{-nx/\mu_1}\bigr)\,\mathrm{d}x \nonumber\\
+  &= \frac{\rho_+-\tilde\rho_-}{w}
+   + \frac{1}{w}\sum_{n=1}^{p}(-1)^{n-1}\binom{p}{n}\frac{\mu_1}{n} \nonumber\\
+  &\qquad\qquad\qquad \times \!\left(e^{-n\rho_+/\mu_1}-e^{-n\tilde\rho_-/\mu_1}\right).
+  \label{eq:closed1}
 \end{align}
-Hiệu bằng $\epsilon_1\epsilon_2$. Nếu cả hai lỗi chặng tiến tới 1, công thức XOR tiến về 0 vì hai lỗi được triệt tiêu theo quy tắc nhị phân. Với gói $\beta$ bit và giả thiết đích khi giải sai chọn đều một từ khác từ đang được chuyển tiếp, xác suất quay lại gói gốc sau hai lỗi chỉ là $1/(2^\beta-1)$. Khi đó BLER bằng $\epsilon_{\mathrm{SDF}}-\epsilon_1\epsilon_2/(2^\beta-1)$. Đồ án giữ XOR để đối chiếu đường cong gốc và dùng SDF cho tiêu chí độ tin cậy gói.
+Khi $\rho_-\ge 0$, $(\rho_+-\tilde\rho_-)/w=1$ và \eqref{eq:closed1} trùng khít (11) của \cite{linh}.
 
-\subsection{Bậc phân tập và tối ưu}
+\subsubsection{Dẫn xuất công thức đóng chặng 2}
+Thay \eqref{eq:cdf2} vào \eqref{eq:linear}, đổi biến $u=x/\mu_2$ và đặt hàm Gamma không đầy đủ chuẩn hóa $P(m,z)=\gamma_\ell(m,z)/\Gamma(m)$ \cite{gradshteyn}, ta thu được công thức đóng tương ứng (12) của \cite{linh}:
+\begin{align}
+  \epsilon_2^{\mathrm{lin}}
+  &= \frac{\rho_+-\tilde\rho_-}{w}
+   - \frac{1}{w}\sum_{m=1}^{M}\frac{1}{\Gamma(m)}\int_{\tilde\rho_-}^{\rho_+}\!
+     \bigl(x/\mu_2\bigr)^{m-1}\!e^{-x/\mu_2}\,\mathrm{d}x \nonumber\\
+  &= \frac{\rho_+-\tilde\rho_-}{w}
+   - \frac{\mu_2}{w}\sum_{m=1}^{M}\bigl[P(m,\rho_+/\mu_2) \nonumber\\
+  &\qquad\qquad\qquad\qquad\quad - P(m,\tilde\rho_-/\mu_2)\bigr].
+  \label{eq:closed2}
+\end{align}
 
-Từ \eqref{eq:cdf1} và \eqref{eq:cdf2}, các số hạng bậc thấp nhất tại $x/\mu_i\to0$ là $(x/\mu_1)^p$ và $(x/\mu_2)^M/M!$. Đặt
+\begin{remark}[Ổn định số học của tổng đan dấu \eqref{eq:closed1}]
+Ở vùng SNR cao và $p\ge 8$ ($\epsilon_1\sim 10^{-10}$), tổng đan dấu quanh $1$ trong \eqref{eq:closed1} chịu nhiễu triệt tiêu chữ số cỡ $2^p\varepsilon_{\mathrm{mach}}\approx 10^{-13}$ trên \texttt{float64}. Do đó mã mô phỏng đối chiếu \eqref{eq:closed1}--\eqref{eq:closed2} với cầu phương Gauss--Legendre trên \texttt{(-expm1(-x/mu1))**p} (khớp đến $10^{-12}$ ở SNR trung bình) và dùng dạng cầu phương cho vùng đuôi cực nhỏ.
+\end{remark}
+
+\subsection{Quy tắc ghép lỗi đầu cuối SDF và FDF}
+
+\begin{proposition}[BLER đầu cuối cho SDF và FDF]
+Do hai chặng độc lập dưới PRS, BLER đầu cuối của SDF \cite{khafagy} và quy tắc FDF (14) trong \cite{linh} lần lượt là
+\begin{align}
+  \epsilon_{\mathrm{SDF}} &= \epsilon_1 + (1-\epsilon_1)\epsilon_2, \label{eq:sdf}\\
+  \epsilon_{\mathrm{FDF,XOR}} &= \epsilon_1(1-\epsilon_2) + (1-\epsilon_1)\epsilon_2. \label{eq:fdf}
+\end{align}
+\end{proposition}
+
+\begin{IEEEproof}
+Với SDF, gói lỗi khi chặng 1 lỗi (xác suất $\epsilon_1$) hoặc chặng 1 đúng nhưng chặng 2 lỗi (xác suất $(1-\epsilon_1)\epsilon_2$). Với quy tắc FDF của \cite{linh}, lỗi đầu cuối bằng phép XOR của hai biến cố lỗi chặng, dẫn ngay tới \eqref{eq:fdf}.
+\end{IEEEproof}
+
+Hiệu hai công thức bằng $\epsilon_1\epsilon_2$. Ở SNR trung bình--cao, hai đường trùng nhau; nhưng khi $\epsilon_1,\epsilon_2\to 1$, công thức XOR tiến giả tạo về $0$. Với gói $\beta$ bit và giả thiết giải sai chặng 2 chọn đều trên $2^\beta-1$ từ mã khác, xác suất vô tình hồi phục gói gốc chỉ là $1/(2^\beta-1)$, cho BLER vật lý
 \begin{equation}
- A_j=\frac{\rho_+^{j+1}-\max(0,\rho_-)^{j+1}}{w(j+1)} .
- \label{eq:moment}
+  \epsilon_{\mathrm{FDF,phys}} = \epsilon_{\mathrm{SDF}} - \frac{\epsilon_1\epsilon_2}{2^\beta - 1}.
+  \label{eq:fdf_phys}
 \end{equation}
-Tiệm cận của \eqref{eq:linear} cho cả hai quy tắc DF là $A_p/\mu_1^p+A_M/(M!\mu_2^M)$. Tích hai lỗi chặng tắt nhanh hơn từng số hạng riêng. Với công suất và vị trí tương đối cố định bên trong miền khả thi, bậc phân tập là
+Với $\beta=256$, sai khác $1/(2^{256}-1)$ triệt tiêu hoàn toàn. Đồ án giữ \eqref{eq:fdf} để đối chiếu hình gốc và dùng \eqref{eq:sdf} cho đánh giá độ tin cậy và độ trễ URLLC.
+
+\subsection{Phân tích tiệm cận ở vùng SNR cao và bậc phân tập}
+
+\subsubsection{Cách tiếp cận 1 --- Khai triển vô cùng bé tích phân}
+Khi $x/\mu_1\to 0$, $1-e^{-x/\mu_1}\sim x/\mu_1$ nên $F_1(x)\approx (x/\mu_1)^p$. Với chặng 2, áp dụng chuỗi hàm Gamma không đầy đủ \cite[Eq. (8.354.1)]{gradshteyn}:
 \begin{equation}
- d=-\lim_{\bar\gamma\to\infty}\frac{\ln\epsilon_{\mathrm{e2e}}}{\ln\bar\gamma}
- =\min(TN,M).
- \label{eq:diversity}
+  \gamma_\ell(M, z) = z^M \sum_{n=0}^{\infty}\frac{(-1)^n z^n}{n!\,(M+n)}
+  \;\underset{z\to 0}{\sim}\; \frac{z^M}{M},
+  \label{eq:gamma_series}
+\end{equation}
+chia cho $\Gamma(M)=(M-1)!$ cho $F_2(x)\approx \frac{1}{M!}(x/\mu_2)^M$. Đặt
+\begin{equation}
+  A_j = \frac{1}{w}\int_{\tilde\rho_-}^{\rho_+} x^j\,\mathrm{d}x
+      = \frac{\rho_+^{j+1} - \tilde\rho_-^{j+1}}{w(j+1)}.
+  \label{eq:moment}
+\end{equation}
+Thay vào \eqref{eq:linear} và bỏ số hạng tích $\mathcal{O}(\bar\gamma^{-(p+M)})$ thu được tiệm cận đầu cuối (tương ứng (15)--(19) của \cite{linh}):
+\begin{equation}
+  \tilde\epsilon_{\mathrm{e2e}}^{(1)}
+  = \tilde\epsilon_1^{(1)} + \tilde\epsilon_2^{(1)}
+  = \frac{A_p}{\mu_1^p} + \frac{A_M}{M!\,\mu_2^M}.
+  \label{eq:asym1}
 \end{equation}
 
-Để đối chiếu tối ưu của \cite{linh}, dùng xấp xỉ trung điểm $A_j\simeq\theta^j$. Với $s=d_1/D$, mục tiêu là
+\subsubsection{Cách tiếp cận 2 --- Xấp xỉ tích phân Riemann bậc nhất}
+Khi $k\ge 100$~CU, khoảng $w=\rho_+-\rho_-$ hẹp quanh $\theta$, nên $\int_{\rho_-}^{\rho_+} F_i(x)\,\mathrm{d}x\approx w\,F_i(\theta)$ (tương đương $A_j\approx\theta^j$), cho biểu thức gọn tương ứng (20)--(22) của \cite{linh}:
 \begin{equation}
- J(\phi,s)=\left[\frac{\theta(Ds)^\eta}{\phi\bar\gamma}\right]^p
- +\frac{1}{M!}\left[\frac{\theta[D(1-s)]^\eta}{(1-\phi)\bar\gamma}\right]^M.
- \label{eq:objective}
+  \tilde\epsilon_{\mathrm{e2e}}^{(2)}
+  = \left(\frac{\theta}{\mu_1}\right)^p + \frac{1}{M!}\left(\frac{\theta}{\mu_2}\right)^M.
+  \label{eq:asym2}
 \end{equation}
-Khi cố định $s$, $J=a\phi^{-p}+b(1-\phi)^{-M}$ với $a,b>0$. Khi cố định $\phi$, $J=c s^{\eta p}+d(1-s)^{\eta M}$ với $c,d>0$. Đạo hàm bậc hai dương trên $(0,1)$ trong các cấu hình dùng ở đây. Mỗi bài toán được giải riêng bằng nghiệm đạo hàm cấp một trên khoảng chặn $[0,1]$, sau khi khử mẫu cho bài toán công suất. Nghiệm được tính ở từng SNR vì hệ số tương đối thay đổi khi $p\ne M$. Với $p=M$, chia tỷ số hai vế của điều kiện cực trị cho phép kiểm tra nghiệm dạng đóng.
+
+\begin{proposition}[Bậc phân tập của hệ thống]
+Với $\phi,s\in(0,1)$ cố định, bậc phân tập đầu cuối của hệ thống theo cả \eqref{eq:asym1} và \eqref{eq:asym2} đều bằng
+\begin{equation}
+  \Theta = -\lim_{\bar\gamma\to\infty}\frac{\ln\epsilon_{\mathrm{e2e}}}{\ln\bar\gamma}
+  = \min(TN, M).
+  \label{eq:diversity}
+\end{equation}
+\end{proposition}
+
+\begin{IEEEproof}
+Thay \eqref{eq:means} vào \eqref{eq:asym1} viết thành $\tilde\epsilon_{\mathrm{e2e}}^{(1)} = \varsigma_1\bar\gamma^{-p} + \varsigma_2\bar\gamma^{-M}$ với $\varsigma_1=A_p(\phi d_1^{-\eta})^{-p}>0$, $\varsigma_2=A_M[M!((1-\phi)d_2^{-\eta})^M]^{-1}>0$. Đặt $d_{\min}=\min(p,M)$ rồi rút $\bar\gamma^{-d_{\min}}$:
+\begin{equation}
+  \Theta = d_{\min} - \lim_{\bar\gamma\to\infty}\frac{\ln\!\bigl(\varsigma_1\bar\gamma^{-(p-d_{\min})} + \varsigma_2\bar\gamma^{-(M-d_{\min})}\bigr)}{\ln\bar\gamma} = d_{\min},
+\end{equation}
+vì tổng trong dấu logarit tiến tới hằng số dương hữu hạn khi $\bar\gamma\to\infty$. Chứng minh cho \eqref{eq:asym2} hoàn toàn tương tự.
+\end{IEEEproof}
+
+\subsection{Độ trễ đầu cuối và thông lượng hữu ích}
+
+Với thời gian giải mã $L(k)=\alpha k$ mỗi chặng \cite{makki2018}, trong giao thức SDF chặng đầu luôn diễn ra và chặng hai chỉ phát khi relay giải mã đúng (xác suất $1-\epsilon_1$). Do đó kỳ vọng độ trễ (CU) và thông lượng hữu ích Goodput (bit/CU) là \cite{makki2019,linh}:
+\begin{align}
+  \tau &= \underbrace{(1+\alpha)k}_{\text{Chặng 1}} + \underbrace{(1+\alpha)k(1-\epsilon_1)}_{\text{Kỳ vọng chặng 2}}
+        = (1+\alpha)k(2-\epsilon_1), \label{eq:delay}\\
+  g &= \frac{\beta(1-\epsilon_{\mathrm{SDF}})}{\tau}. \label{eq:goodput}
+\end{align}
+Với FDF, $\tau_{\mathrm{FDF}}=2(1+\alpha)k$. Trong (30) của \cite{linh}, hai nhãn dưới dấu ngoặc ôm bị đảo ngược so với luồng truyền thực tế dù kết quả cuối vẫn là $(k+L(k))(2-\bar\varepsilon_{SR_b})$.

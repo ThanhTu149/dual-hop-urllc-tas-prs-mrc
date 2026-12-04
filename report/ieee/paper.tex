@@ -1,50 +1,100 @@
-% Compile from this directory with XeLaTeX twice.
+% Biên dịch hai lần bằng XeLaTeX từ thư mục report/ieee:
+%   xelatex -halt-on-error -interaction=nonstopmode paper.tex
+%   xelatex -halt-on-error -interaction=nonstopmode paper.tex
 \DeclareFontFamily{TU}{ptm}{}
 \DeclareFontShape{TU}{ptm}{m}{n}{<->ssub * lmr/m/n}{}
 \DeclareFontShape{TU}{ptm}{bx}{n}{<->ssub * lmr/bx/n}{}
 \DeclareFontShape{TU}{ptm}{m}{it}{<->ssub * lmr/m/it}{}
 \DeclareFontShape{TU}{ptm}{bx}{it}{<->ssub * lmr/bx/it}{}
 \documentclass[journal,a4paper,10pt]{IEEEtran}
-\usepackage{amsmath,amssymb,graphicx,booktabs}
+
+\usepackage{amsmath,amssymb,amsthm,graphicx,booktabs,array,xcolor}
 \usepackage{fontspec}
 \setmainfont{Times New Roman}[SmallCapsFont=texgyretermes-regular.otf,SmallCapsFeatures={Letters=SmallCaps}]
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
 \usepackage[unicode,hidelinks]{hyperref}
+
 \graphicspath{{../../results/figures/}}
+
+% Việt hóa tiêu đề mặc định của lớp IEEEtran
 \renewcommand{\abstractname}{Tóm tắt}
 \renewcommand{\IEEEkeywordsname}{Từ khóa}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{BẢNG}
 \renewcommand{\refname}{Tài liệu tham khảo}
-\renewcommand{\dbltopfraction}{0.67}
+\renewcommand{\appendixname}{Phụ lục}
+\renewcommand{\IEEEproofname}{Chứng minh}
+
+% Tinh chỉnh mật độ float và công thức gọn gàng chuẩn tạp chí IEEE (10-12 trang)
+\renewcommand{\dbltopfraction}{0.72}
+\renewcommand{\topfraction}{0.80}
+\renewcommand{\textfraction}{0.15}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{1pt}
+
+% Môi trường toán học chuẩn IEEE (Định lý, Mệnh đề, Nhận xét)
+\newtheorem{theorem}{Định lý}
+\newtheorem{proposition}{Mệnh đề}
+\newtheorem{remark}{Nhận xét}
+
+% Môi trường trình bày mã giả thuật toán không phụ thuộc gói ngoài
+\newcounter{ieeealg}
+\newenvironment{ieeealg}[2]{%
+  \refstepcounter{ieeealg}%
+  \begin{table}[!t]%
+  \centering\footnotesize%
+  \begin{tabular}{@{}p{0.96\columnwidth}@{}}%
+  \toprule%
+  \textbf{Thuật toán \theieeealg:} #1\label{#2}\\%
+  \midrule%
+}{%
+  \bottomrule%
+  \end{tabular}%
+  \end{table}%
+}
+
+% Lệnh ghép hai hình cột đơn song song trong môi trường figure*
 \newcommand{\halffigure}[3]{%
-  \begin{minipage}[t]{\columnwidth}\centering
-  \includegraphics[width=\linewidth]{#1.pdf}%
+  \begin{minipage}[t]{0.985\columnwidth}\centering%
+  \includegraphics[width=0.96\linewidth]{#1.pdf}%
   \caption{#2}\label{#3}\end{minipage}}
 
-\hypersetup{pdftitle={Mô phỏng mạng chuyển tiếp hai chặng TAS/PRS/MRC cho truyền gói ngắn URLLC},pdfauthor={Lê Thanh Tú}}
+\hypersetup{
+  pdftitle={Phân tích hiệu năng, tối ưu hóa và mô phỏng mạng chuyển tiếp hai chặng TAS/PRS/MRC cho truyền gói ngắn URLLC},
+  pdfauthor={Lê Thanh Tú}
+}
 \markboth{MÔ PHỎNG HỆ THỐNG TRUYỀN THÔNG, ĐỒ ÁN CÁ NHÂN, UTH}%
-{LÊ THANH TÚ: MẠNG CHUYỂN TIẾP HAI CHẶNG TAS/PRS/MRC CHO URLLC}
+{LÊ THANH TÚ: MẠNG CHUYỂN TIẾP HAI CHẶNG TAS/PRS/MRC CHO TRUYỀN GÓI NGẮN URLLC}
 
 \begin{document}
-\title{Mô phỏng mạng chuyển tiếp hai chặng\\ TAS/PRS/MRC cho truyền gói ngắn URLLC}
+\setlength{\abovedisplayskip}{5pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{5pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{3pt plus 1pt minus 1pt}
+\setlength{\belowdisplayshortskip}{3pt plus 1pt minus 1pt}
+
+\title{Phân tích hiệu năng, tối ưu hóa và mô phỏng\\ mạng chuyển tiếp hai chặng TAS/PRS/MRC\\ cho truyền gói ngắn URLLC}
 \author{Lê~Thanh~Tú%
-\thanks{Học phần Mô phỏng hệ thống truyền thông, Trường Đại học Giao thông vận tải TP. Hồ Chí Minh (UTH). Mã nguồn và dữ liệu: \url{https://github.com/ThanhTu149/dual-hop-urllc-tas-prs-mrc}.}}
+\thanks{Sinh viên thực hiện đồ án cá nhân học phần Mô phỏng hệ thống truyền thông, Trường Đại học Giao thông vận tải TP. Hồ Chí Minh (UTH). Toàn bộ mã nguồn Python, dữ liệu CSV, kiểm thử tự động và tệp LaTeX được lưu trữ công khai tại: \url{https://github.com/ThanhTu149/dual-hop-urllc-tas-prs-mrc}.}}
 \maketitle
 
 \begin{abstract}
-Đồ án tái hiện tám kịch bản đánh giá mạng chuyển tiếp hai chặng giải mã rồi chuyển tiếp (DF) cho truyền gói ngắn trên kênh Rayleigh giả tĩnh. Hệ thống chọn anten phát (TAS) và relay từng phần (PRS) ở chặng đầu rồi kết hợp tỷ số cực đại (MRC) ở đích. Tỷ lệ lỗi khối được tính bằng tích phân của xấp xỉ chuẩn độ dài khối hữu hạn, đối chiếu với tuyến tính hóa hàm lỗi và mô phỏng Monte Carlo. Phân tích xác định bậc phân tập là $\min(TN,M)$, với $T$ anten phát, $N$ relay và $M$ anten thu. Báo cáo đánh giá thêm độ trễ và thông lượng hữu ích theo chiều dài khối, lượng hóa lợi ích của phân bổ công suất và bố trí relay tại mục tiêu lỗi $10^{-5}$, đồng thời đối chiếu cách chuẩn hóa khoảng cách và quy tắc ghép lỗi của bài gốc.
+Đồ án trình bày cơ sở lý thuyết, chứng minh toán học từng bước, mô phỏng tái lập và mở rộng cho hệ thống chuyển tiếp hai chặng giải mã--chuyển tiếp (DF) phục vụ truyền gói ngắn URLLC trên kênh Rayleigh giả tĩnh theo Linh \textit{và cộng sự} (JCN, 2022). Hệ thống kết hợp chọn anten phát (TAS) tại nguồn $T$ anten, chọn relay từng phần (PRS) trong $N$ relay và kết hợp tỷ số cực đại (MRC) tại đích $M$ anten. Tỷ lệ lỗi khối đầu cuối (BLER) được dẫn xuất theo xấp xỉ chuẩn, tuyến tính hóa dạng đóng và hai phương pháp tiệm cận SNR cao, khẳng định bậc phân tập $\min(TN,M)$. Hai bài toán tối ưu lồi phân bổ công suất (PA) và vị trí relay (RL) được chứng minh bằng ma trận Hessian, KKT, nghiệm đóng khi $TN=M$ và lặp Newton--Raphson (4--5 bước). Ngoài tái lập tám kịch bản gốc (Hình~2--9) với mô phỏng Monte Carlo thích nghi đạt 95.4\% bao phủ khoảng tin cậy Wilson 95\%, đồ án bổ sung ba mở rộng mới: (i) định lý lồi chặt đồng thời và nghiệm toàn cục $\phi^*=s^*$ cho PA--RL; (ii) so sánh bộ thu SC với MRC và chứng minh bậc phân tập sụp đổ về 1 khi CSI chặng đầu lỗi thời ($\rho<1$); (iii) định lượng sai số gói siêu ngắn ($k<100$~CU) và bản đồ miền khả thi URLLC tối đa hóa Goodput, kèm bảng tổng hợp các điểm hiệu chỉnh so với bài gốc.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Chuyển tiếp DF, độ dài khối hữu hạn, Monte Carlo, Rayleigh giả tĩnh, TAS/PRS/MRC, URLLC.
+Chuyển tiếp DF, CSI lỗi thời, độ dài khối hữu hạn, Monte Carlo, Rayleigh giả tĩnh, TAS/PRS/MRC, tối ưu đồng thời PA--RL, URLLC.
 \end{IEEEkeywords}
 
 \input{system}
 \input{analysis}
+\input{optimization}
 \input{evaluation}
 \input{discussion}
-\newpage
 \input{references}
 \end{document}

@@ -1,40 +1,191 @@
 \section{Giới thiệu}
 
-Truyền gói ngắn phục vụ các ứng dụng cần độ tin cậy cao và độ trễ thấp, chẳng hạn điều khiển công nghiệp qua mạng vô tuyến. Với một gói chỉ có vài trăm lần sử dụng kênh, xác suất lỗi vẫn đáng kể khi tốc độ mã tiến sát dung lượng. Xấp xỉ chuẩn ở độ dài khối hữu hạn mô tả vùng chuyển tiếp này thông qua độ phân tán kênh \cite{polyanskiy}. Trên kênh fading giả tĩnh, mỗi khối chịu một hiện thực kênh và xác suất lỗi có điều kiện phải được lấy trung bình theo fading \cite{yang}.
+Truyền thông siêu tin cậy và độ trễ thấp (URLLC) là một trong ba trụ cột dịch vụ cốt lõi của mạng 5G và hướng tới 6G, phục vụ tự động hóa nhà máy, điều khiển robot thời gian thực, lưới điện thông minh và phương tiện tự hành \cite{popovski,lopez}. Khác với băng rộng di động truyền thống, URLLC đòi hỏi đồng thời độ tin cậy vượt $99.999\%$ ($\mathrm{BLER}\le 10^{-5}$) và độ trễ đầu cuối trong khoảng $1\text{--}10$~ms \cite{popovski}. Để đạt độ trễ siêu thấp, mỗi gói chỉ dài vài trăm lần sử dụng kênh (CU --- \textit{channel use}), đưa bài toán vào miền truyền thông gói tin ngắn (SPC) có độ dài khối hữu hạn.
 
-Linh \textit{và cộng sự} \cite{linh} phân tích hệ thống DF hai chặng dùng TAS, PRS và MRC, đồng thời tối ưu công suất phát và vị trí relay. Đồ án xây dựng lại các kịch bản Hình 2--9 của \cite{linh} từ công thức và mã mô phỏng độc lập. Các nội dung kiểm chứng gồm tích phân xấp xỉ chuẩn, tích phân tuyến tính hóa, bậc phân tập ở SNR cao và độ nhạy với quy ước khoảng cách. Dữ liệu CSV ghi lại điều kiện chạy, số gói quan sát và khoảng tin cậy của từng điểm Monte Carlo.
+Trong miền độ dài khối hữu hạn, dung lượng Shannon không còn đủ để đánh giá độ tin cậy vì xác suất giải mã lỗi vẫn khác không ngay cả khi tốc độ mã nhỏ hơn dung lượng kênh. Polyanskiy \textit{và cộng sự} \cite{polyanskiy} thiết lập xấp xỉ chuẩn cho tốc độ mã tối đa thông qua độ phân tán kênh (\textit{channel dispersion}), còn Yang \textit{và cộng sự} \cite{yang} mở rộng sang kênh fading đa anten giả tĩnh, nơi mỗi gói chịu một hiện thực kênh và BLER trung bình phải lấy kỳ vọng theo fading.
 
-\section{Mô hình hệ thống}
+Song song đó, chuyển tiếp vô tuyến giúp mở rộng vùng phủ và giảm công suất phát khi liên kết trực tiếp nguồn--đích bị che khuất \cite{gu,makki2019}. Nhiều nghiên cứu đã phân tích truyền gói ngắn cho chuyển tiếp bán/toàn song công \cite{gu}, mạng đa chặng có trễ giải mã \cite{makki2019,tu2022} và lựa chọn relay từng phần (PRS) \cite{bao2019}. Tiếp nối hướng này, Linh \textit{và cộng sự} \cite{linh} đề xuất mạng chuyển tiếp giải mã--chuyển tiếp (DF) hai chặng tích hợp đồng thời chọn anten phát (TAS), PRS và kết hợp tỷ số cực đại (MRC), dẫn xuất công thức đóng BLER, tiệm cận bậc phân tập, độ trễ, thông lượng và tối ưu riêng lẻ công suất (PA) hoặc vị trí relay (RL).
 
-\begin{figure}[!b]
-\centering
-\begin{tikzpicture}[font=\footnotesize,
-    endpoint/.style={draw,rounded corners=1.5pt,minimum height=10mm,align=center,inner xsep=3pt},
-    link/.style={-{Latex[length=2mm]},thick}]
-  \node[endpoint] (s) {Nguồn $S$\\$T$ anten};
-  \node[endpoint,right=13mm of s] (r) {Relay $R_b$\\chọn từ $N$};
-  \node[endpoint,right=13mm of r] (d) {Đích $D$\\$M$ anten};
-  \draw[link] (s) -- node[above,font=\scriptsize]{Khe 1} node[below,font=\scriptsize]{$d_1$} (r);
-  \draw[link] (r) -- node[above,font=\scriptsize]{Khe 2} node[below,font=\scriptsize]{$d_2$} (d);
-  \node[below=2mm of s] {TAS};
-  \node[below=2mm of r] {PRS và DF};
-  \node[below=2mm of d] {MRC};
-\end{tikzpicture}
-\caption{Hai khe truyền của hệ thống TAS/PRS/MRC. Nguồn và đích không có liên kết trực tiếp.}
-\label{fig:model}
-\end{figure}
+Đồ án này tái dựng độc lập toàn bộ cơ sở lý thuyết, chứng minh toán học từng bước và hệ thống mô phỏng Python cho \cite{linh}, đồng thời phát triển thêm ba phân tích mở rộng:
+\begin{itemize}
+  \item Dẫn xuất đầy đủ không lược bước các CDF, công thức đóng tuyến tính hóa, hai phép tiệm cận SNR cao, ma trận Hessian lồi và thuật toán Newton--Raphson của \cite{linh}.
+  \item Tái lập trọn vẹn Hình~2--9 bằng cầu phương chính xác cao kết hợp Monte Carlo thích nghi, đạt tỷ lệ bao phủ 95.4\% khoảng tin cậy Wilson 95\% trên 239 điểm kiểm chuẩn.
+  \item Bổ sung ba mở rộng mới: (1) định lý lồi chặt và nghiệm toàn cục $\phi^*=s^*$ cho tối ưu đồng thời PA--RL; (2) đánh đổi bộ thu SC/MRC tại đích và chứng minh sụp đổ bậc phân tập về 1 dưới CSI lỗi thời ($\rho<1$); (3) sai số xấp xỉ vùng $k<100$~CU và bản đồ miền khả thi URLLC tối đa hóa Goodput.
+  \item Tổng hợp đối chiếu sáu điểm sai khác và lỗi in trong bài gốc \cite{linh}.
+\end{itemize}
 
-Hình~\ref{fig:model} gồm nguồn $S$ có $T$ anten, $N$ relay đơn anten và đích có $M$ anten. Hệ thống bán song công thực hiện hai khe thời gian cho mỗi gói. Trong khe đầu, nguồn chọn một cặp anten và relay bằng SNR lớn nhất. Trong khe sau, relay đã chọn giải mã rồi phát lại và đích kết hợp đồng pha $M$ nhánh thu. PRS dùng thông tin kênh chặng đầu để chọn relay. Độ lợi của các liên kết độc lập, không đổi trong một khối và có phân bố mũ do biên độ Rayleigh.
+\section{Cơ sở lý thuyết và Mô hình hệ thống}
 
-Ký hiệu $D=d_1+d_2$ là tổng khoảng cách giữa hai đầu mút, $d_1$ và $d_2$ là khoảng cách từng chặng, $\eta$ là hệ số suy hao, $\sigma^2$ là công suất nhiễu và $P_0$ là tổng công suất phát. Với $\phi=P_S/P_0$ và $\bar\gamma=P_0/\sigma^2$, SNR trung bình trên mỗi nhánh là
+\subsection{Cơ sở lý thuyết các kỹ thuật trong hệ thống}
+
+\subsubsection{Truyền thông độ dài khối hữu hạn}
+Theo định lý xấp xỉ chuẩn Polyanskiy \cite{polyanskiy}, khi truyền $\beta$ bit trong $k$ CU qua kênh AWGN có SNR tức thời $x$, tốc độ mã cực đại tại xác suất lỗi khối $\epsilon$ thỏa mãn
 \begin{equation}
-  \mu_1=\phi\bar\gamma d_1^{-\eta},\qquad
-  \mu_2=(1-\phi)\bar\gamma d_2^{-\eta}.
-  \label{eq:means}
+  R^*(k,\epsilon) \approx C(x) - \sqrt{\frac{V(x)}{k}}\,Q^{-1}(\epsilon) + \mathcal{O}\!\left(\frac{\log_2 k}{k}\right),
+  \label{eq:polyanskiy}
 \end{equation}
-Đặt $p=TN$. Hai SNR tức thời $X_1,X_2$ lần lượt là cực đại của $p$ biến mũ trung bình $\mu_1$ và tổng của $M$ biến mũ trung bình $\mu_2$. Vì chỉ số relay được chọn chỉ phụ thuộc chặng đầu, phân bố chặng hai vẫn như nhau với mọi chỉ số relay dưới giả thiết đồng phân bố. Do đó $X_1$ và $X_2$ độc lập với các hàm phân bố
+với $C(x)=\log_2(1+x)$ là dung lượng Shannon, $V(x)=[1-(1+x)^{-2}](\log_2 e)^2$ là độ phân tán kênh và $Q(u)=\frac{1}{\sqrt{2\pi}}\int_u^{\infty} e^{-t^2/2}\,\mathrm{d}t$. Khi $k\ge 100$~CU, số hạng dư $\mathcal{O}(\frac{\log_2 k}{k})$ đủ nhỏ \cite{makki} và nghịch đảo \eqref{eq:polyanskiy} cho xác suất lỗi khối có điều kiện $q(x)$.
+
+\subsubsection{Kênh fading Rayleigh giả tĩnh và suy hao đường truyền}
+Vì gói URLLC rất ngắn so với thời gian kết hợp kênh, hệ số kênh giữ nguyên $h\sim\mathcal{CN}(0,\Omega)$ trong suốt một gói và độc lập giữa các gói \cite{yang}. Độ lợi công suất $|h|^2$ phân bố mũ với trung bình $\Omega=d^{-\eta}$ theo khoảng cách $d$ và hệ số suy hao $\eta$ \cite{goldsmith}.
+
+\subsubsection{Phân tập TAS, PRS, MRC và giao thức DF}
+Hệ thống kết hợp các kỹ thuật phân tập ở cả ba nút:
+\begin{itemize}
+  \item \textbf{TAS:} Nguồn $S$ chỉ kích hoạt một anten tối ưu trong $T$ anten, dùng duy nhất một chuỗi RF nên giảm chi phí phần cứng \cite{bao2009}.
+  \item \textbf{PRS:} Chỉ dùng CSI chặng đầu để chọn relay tốt nhất $R_b$ trong $N$ relay, giảm một nửa chi phí báo hiệu CSI \cite{krikidis,bao2009}.
+  \item \textbf{MRC:} Đích $D$ kết hợp đồng pha có trọng số toàn bộ $M$ anten thu, đạt SNR đầu ra cực đại bằng tổng SNR từng nhánh \cite{goldsmith}.
+  \item \textbf{Chuyển tiếp DF:} \textit{Selective DF} (SDF) \cite{khafagy} chỉ phát ở khe hai khi relay giải mã đúng; \textit{Fixed DF} (FDF) \cite{farhadi} luôn phát bất kể kết quả giải mã.
+\end{itemize}
+
+\subsection{Mô hình mạng hai chặng TAS/PRS/MRC}
+
+\begin{figure*}[!t]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\footnotesize,
+    >=Latex,
+    nodebox/.style={draw=black!80,rounded corners=2.5pt,minimum width=22mm,minimum height=26mm,align=center,fill=blue!4,thick},
+    relaybox/.style={draw=black!65,rounded corners=2pt,minimum width=16mm,minimum height=6.2mm,align=center,fill=gray!8},
+    bestrelay/.style={draw=teal!80!black,rounded corners=2pt,minimum width=17mm,minimum height=7.0mm,align=center,fill=teal!14,very thick},
+    ant/.style={circle,draw=black!80,fill=white,inner sep=1.2pt,font=\scriptsize,minimum size=4.8mm},
+    cand/.style={->,dashed,black!40,line width=0.6pt},
+    chosen/.style={->,teal!75!black,line width=1.25pt},
+    mrc/.style={->,blue!70!black,line width=0.95pt},
+    dim/.style={<->,black!65,line width=0.65pt}
+  ]
+  % Nguon S va T anten
+  \node[nodebox] (S) at (0,0) {\textbf{Nguồn $S$}\\($T$ anten)\\[3pt]{\scriptsize Bộ chọn TAS}\\{\scriptsize 1 chuỗi RF}};
+  \node[ant] (St1) at (1.95, 0.92) {$S_1$};
+  \node[ant,draw=teal!80!black,fill=teal!15,thick] (Stb) at (1.95, 0.0) {$S_{t^*}$};
+  \node[ant] (StT) at (1.95,-0.92) {$S_T$};
+  \draw (S.east |- St1) -- (St1);
+  \draw[teal!80!black,thick] (S.east |- Stb) -- (Stb);
+  \draw (S.east |- StT) -- (StT);
+  \node[font=\scriptsize] at (1.95,0.47) {$\vdots$};
+  \node[font=\scriptsize] at (1.95,-0.47) {$\vdots$};
+
+  % Cum N relay o giua (x = 8.0)
+  \node[relaybox] (R1) at (8.0, 1.05) {Relay $R_1$};
+  \node[bestrelay] (Rb) at (8.0, 0.0) {\textbf{Relay $R_b$}};
+  \node[relaybox] (RN) at (8.0,-1.05) {Relay $R_N$};
+  \node[font=\scriptsize] at (8.0, 0.56) {$\vdots$};
+  \node[font=\scriptsize] at (8.0,-0.56) {$\vdots$};
+  \begin{pgfonlayer}{background}
+    \node[draw=black!35,dashed,rounded corners=3pt,fit=(R1)(Rb)(RN),inner sep=4.5pt] (Rcluster) {};
+  \end{pgfonlayer}
+  \node[font=\scriptsize,below=1.5pt of Rcluster] {Cụm $N$ relay (PRS + DF)};
+
+  % Dich D va M anten (x = 14.05, 16.0)
+  \node[ant] (D1) at (14.05, 0.92) {$D_1$};
+  \node[ant] (Dm) at (14.05, 0.0) {$D_m$};
+  \node[ant] (DM) at (14.05,-0.92) {$D_M$};
+  \node[font=\scriptsize] at (14.05,0.47) {$\vdots$};
+  \node[font=\scriptsize] at (14.05,-0.47) {$\vdots$};
+  \node[nodebox,fill=orange!6] (D) at (16.0,0) {\textbf{Đích $D$}\\($M$ anten)\\[3pt]{\scriptsize Bộ kết hợp MRC}\\{\scriptsize (Mở rộng: SC)}};
+  \draw[blue!70!black] (D1) -- (D.west |- D1);
+  \draw[blue!70!black] (Dm) -- (D.west |- Dm);
+  \draw[blue!70!black] (DM) -- (D.west |- DM);
+
+  % Nhanh ung vien (net dut) va nhanh toi uu (net lien) chang 1
+  \draw[cand] (St1) -- (R1);
+  \draw[cand] (St1) -- (Rb);
+  \draw[cand] (Stb) -- (R1);
+  \draw[cand] (Stb) -- (RN);
+  \draw[cand] (StT) -- (Rb);
+  \draw[cand] (StT) -- (RN);
+  \draw[chosen] (Stb) -- node[above=2pt,font=\scriptsize,fill=white,inner sep=1.5pt]{Khe 1: $h_{t^*,b}$,\; $X_1=\max_{t,n}\gamma_{SR_{t,n}}$} (Rb);
+
+  % Cac nhanh chang 2 (MRC)
+  \draw[mrc] (Rb) -- (D1);
+  \draw[mrc] (Rb) -- node[above=2pt,font=\scriptsize,fill=white,inner sep=1.5pt]{Khe 2: $g_m$,\; $X_2=\sum_{m=1}^M\gamma_{R_b D_m}$} (Dm);
+  \draw[mrc] (Rb) -- (DM);
+
+  % Mui ten kich thuoc khoang cach va cong suat dat sach ben duoi
+  \draw[dim] (1.95,-2.18) -- node[below=1.5pt,font=\scriptsize]{Khoảng cách $d_1 = sD$, công suất $P_S = \phi P_0$} (7.9,-2.18);
+  \draw[dim] (8.1,-2.18) -- node[below=1.5pt,font=\scriptsize]{Khoảng cách $d_2 = (1-s)D$, công suất $P_{R_b} = (1-\phi)P_0$} (14.05,-2.18);
+
+  % Duong khong co lien ket truc tiep phia tren
+  \draw[dotted,red!65!black,thick] (0,1.62) -- node[above=1pt,font=\scriptsize,text=red!65!black]{Không có liên kết trực tiếp $S \to D$ (tổng khoảng cách $D = d_1 + d_2$)} (16.0,1.62);
+\end{tikzpicture}%
+}
+\caption{Kiến trúc hệ thống chuyển tiếp hai chặng bán song công TAS/PRS/MRC cho truyền thông gói ngắn URLLC. Nét đứt biểu diễn các nhánh ứng viên trong quá trình chọn $(t^*,b)$ ở khe đầu; nét liền đậm biểu diễn kênh truyền dữ liệu thực tế.}
+\label{fig:model}
+\end{figure*}
+
+Xét mạng chuyển tiếp hai chặng bán song công trên Hình~\ref{fig:model}, gồm nguồn $S$ ($T$ anten), cụm $N$ relay đơn anten và đích $D$ ($M$ anten), không có liên kết trực tiếp $S\to D$. Mỗi gói $\beta$ bit truyền trong hai khe trực giao:
+\begin{enumerate}
+  \item \textbf{Khe 1 ($S\to R_b$):} TAS/PRS chọn cặp $(t^*,b)$ đạt SNR thu lớn nhất:
+  \begin{equation}
+    (t^*,b)=\arg\max_{\substack{t\in\{1,\dots,T\}\\n\in\{1,\dots,N\}}} \gamma_{SR_{t,n}},
+    \label{eq:tas_prs}
+  \end{equation}
+  với $\gamma_{SR_{t,n}}=P_S|h_{t,n}|^2/\sigma^2$ và nhiễu AWGN phương sai $\sigma^2$.
+  \item \textbf{Khe 2 ($R_b\to D$):} Relay $R_b$ giải mã rồi phát với công suất $P_{R_b}$; đích $D$ kết hợp $M$ nhánh thu bằng MRC (hoặc mở rộng SC), cho SNR $X_2 = \sum_{m=1}^M \gamma_{R_b D_m}$.
+\end{enumerate}
+
+Bảng~\ref{tab:notations} tổng hợp các ký hiệu chính và đối chiếu trực tiếp với bài báo gốc \cite{linh}.
+
+\begin{table}[!t]
+\caption{Bảng ký hiệu chính và đối chiếu với bài báo gốc \cite{linh}}
+\label{tab:notations}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.96}
+\begin{tabular}{@{}c c >{\raggedright\arraybackslash}p{0.51\columnwidth}@{}}
+\toprule
+Báo cáo & Bài \cite{linh} & Ý nghĩa vật lý / toán học \\
+\midrule
+$T,N,M$ & $T,N,M$ & Số anten nguồn, số relay, số anten đích \\
+$p$ & $NT$ & Tổng số nhánh độc lập chặng 1 ($p=TN$) \\
+$\beta, k, r$ & $\beta, k, r$ & Tải tin (bit), độ dài khối (CU), tốc độ $2\beta/k$ \\
+$\bar\gamma, \phi$ & $\bar\gamma, \phi$ & SNR phát tổng $P_0/\sigma^2$, tỷ lệ công suất $P_S/P_0$ \\
+$D, s, \eta$ & $D, d_1/D, \eta$ & Tổng khoảng cách, vị trí $d_1/D$, hệ số suy hao \\
+$\mu_1, \mu_2$ & $\bar\gamma_{SR}, \bar\gamma_{R_bD}$ & SNR trung bình mỗi nhánh chặng 1 và chặng 2 \\
+$X_1, X_2$ & $\gamma_{SR_b}, \gamma_{R_bD}$ & SNR tức thời đầu ra TAS/PRS và MRC (hoặc SC) \\
+$w, \rho_\pm$ & $v, \rho_L, \rho_H$ & Độ rộng $w=(v\sqrt{k})^{-1}$ và hai biên hàm $\Phi(x)$ \\
+$\epsilon_1, \epsilon_2$ & $\bar\varepsilon_{SR_b}, \bar\varepsilon_{R_bD}$ & BLER trung bình chặng 1 và chặng 2 \\
+$\tau, g, \alpha$ & $\tau, \delta, \alpha$ & Độ trễ (CU), Goodput (bit/CU), hệ số trễ giải mã \\
+$\Theta, \rho$ & $\Theta$, --- & Bậc phân tập; tương quan CSI chặng 1 (mở rộng) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phân bố xác suất SNR tức thời trên hai chặng}
+
+Với $D=d_1+d_2$, $s=d_1/D$, $P_0=P_S+P_{R_b}$, $\phi=P_S/P_0$, $\bar\gamma=P_0/\sigma^2$ và suy hao $\Omega_i=d_i^{-\eta}$, SNR trung bình mỗi nhánh là
 \begin{align}
- F_1(x)&=\bigl[1-\exp(-x/\mu_1)\bigr]^p,\label{eq:cdf1}\\
- F_2(x)&=\frac{\gamma_{\ell}(M,x/\mu_2)}{\Gamma(M)},\qquad x\geq 0,\label{eq:cdf2}
+  \mu_1 &= \phi\bar\gamma d_1^{-\eta} = \phi\bar\gamma(Ds)^{-\eta}, \nonumber\\
+  \mu_2 &= (1-\phi)\bar\gamma d_2^{-\eta} = (1-\phi)\bar\gamma[D(1-s)]^{-\eta}.
+  \label{eq:means}
 \end{align}
-trong đó $\gamma_{\ell}$ là hàm gamma thiếu dưới. $\mu_2$ là trung bình một nhánh, còn đầu ra MRC có trung bình $M\mu_2$ và phương sai $M\mu_2^2$.
+Trên kênh Rayleigh i.i.d., mỗi nhánh có phân bố mũ $F_\gamma(x)=1-e^{-x/\mu_i}$ ($x\ge 0$).
+
+\subsubsection{Phân bố chặng 1 (TAS/PRS)}
+Đặt $p=TN$. Vì $X_1=\max_{t,n}\gamma_{SR_{t,n}}$ là cực đại của $p$ biến mũ i.i.d., áp dụng khai triển nhị thức Newton (tương ứng (4) của \cite{linh}):
+\begin{align}
+  F_1(x) &= \prod_{t=1}^T\prod_{n=1}^N \Pr(\gamma_{SR_{t,n}}\le x)
+          = \bigl[1-\exp(-x/\mu_1)\bigr]^p \nonumber\\
+         &= \sum_{n=1}^{p} (-1)^{n-1}\binom{p}{n}\bigl[1-\exp(-nx/\mu_1)\bigr],
+  \label{eq:cdf1}
+\end{align}
+do $\sum_{n=1}^p(-1)^{n-1}\binom{p}{n}=1$. Lấy đạo hàm theo $x$ cho PDF:
+\begin{equation}
+  f_1(x) = \frac{p}{\mu_1}e^{-x/\mu_1}\bigl(1-e^{-x/\mu_1}\bigr)^{p-1},\qquad x\ge 0.
+  \label{eq:pdf1}
+\end{equation}
+
+\subsubsection{Phân bố chặng 2 (MRC) và tính độc lập hai chặng}
+Vì PRS chỉ chọn chỉ số $b$ dựa trên chặng đầu mà không phụ thuộc vào kênh chặng hai, dưới giả thiết đồng phân bố chặng hai, phân bố có điều kiện của $X_2=\sum_{m=1}^M \gamma_{R_b D_m}$ không phụ thuộc vào $b$, suy ra $X_1$ và $X_2$ độc lập thống kê. Tổng $M$ biến mũ i.i.d. trung bình $\mu_2$ tuân theo phân bố Erlang $\mathrm{Gamma}(M,\mu_2)$ với PDF và CDF (tương ứng (6) của \cite{linh}):
+\begin{align}
+  f_2(x) &= \frac{x^{M-1}}{(M-1)!\,\mu_2^M}\exp\!\left(-\frac{x}{\mu_2}\right),\qquad x\ge 0, \label{eq:pdf2}\\
+  F_2(x) &= \frac{\gamma_{\ell}(M, x/\mu_2)}{\Gamma(M)}
+          = 1 - e^{-x/\mu_2}\sum_{m=1}^{M}\frac{(x/\mu_2)^{m-1}}{(m-1)!},
+  \label{eq:cdf2}
+\end{align}
+với $\gamma_{\ell}(M,z)=\int_0^z u^{M-1}e^{-u}\,\mathrm{d}u$ là hàm Gamma không đầy đủ loại dưới và $\Gamma(M)=(M-1)!$.
+
+\begin{remark}[Hiệu chỉnh phương sai đầu ra MRC]
+Do từng nhánh độc lập có trung bình $\mu_2$ và phương sai $\mu_2^2$, đầu ra MRC $X_2=\sum_{m=1}^M\gamma_{R_b D_m}$ có kỳ vọng $\mathbb{E}[X_2]=M\mu_2$ và phương sai $\operatorname{Var}(X_2)=M\mu_2^2$. Trong mục II của \cite{linh}, phương sai này bị ghi nhầm là $2M\bar\gamma_{R_b D}$ do nhầm với biến $\chi^2_{2M}$ chuẩn (chưa nhân hệ số tỷ lệ bình phương $(\mu_2/2)^2\cdot 4M = M\mu_2^2$).
+\end{remark}

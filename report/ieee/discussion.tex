@@ -1,22 +1,52 @@
-\section{Đối chiếu với bài báo gốc}
+\section{Đối chiếu chuyên sâu với bài báo gốc}
 \label{sec:discussion}
 
-\subsection{Chuẩn hóa các đường hiệu năng}
+\subsection{Chuẩn hóa độ lợi kênh trong các đường hiệu năng}
 
-Mục V-A của \cite{linh} ghi $D=10$ và tỷ lệ khoảng cách $0.7/0.3$. Nếu áp dụng hàm suy hao của mục tối ưu cho các đường hiệu năng, tăng $D$ từ 1 lên 10 trong khi giữ $d_1/D$ và $\phi$ cố định làm giảm cả hai SNR chặng đúng 30 dB tại $\eta=3$. Kiểm tra số xác nhận rằng dịch trục $\bar\gamma$ thêm 30 dB phục hồi đầy đủ các giá trị BLER theo cùng mô hình.
+Mục V-A của \cite{linh} nêu $D=10$, tỷ lệ khoảng cách $0.7/0.3$ và $\eta=3$. Nếu áp dụng nguyên văn luật suy hao \eqref{eq:means} cho các đường hiệu năng, tăng $D$ từ $1$ lên $10$ tại $(s,\phi)$ cố định làm giảm cả hai SNR nhánh đúng $10^\eta=30$~dB. Kiểm thử trong \texttt{src/verify.py} xác nhận dịch trục $\bar\gamma$ thêm $30$~dB hồi phục chính xác BLER tới sai số $10^{-13}$.
 
-Các mốc Hình 3 của \cite{linh} tại 20 dB cho BLER khoảng $2\times10^{-3}$ ở $T=1$ và khoảng $1.6\times10^{-4}$ khi tăng $T$. Với độ lợi trung bình bằng 1 ở mỗi chặng, kết quả lần lượt là $1.94\times10^{-3}$ và $1.59\times10^{-4}$ ở $T=10$. Cùng phép tính tại $T=10$ với luật $d^{-3}$ và $D=1$ cho BLER $3.37\times10^{-9}$. Tại $k=450$ trong kịch bản Hình 5, giá trị cho độ lợi đơn vị là $1.06\times10^{-5}$, còn luật $d^{-3}$ với $D=10$ cho BLER khoảng $0.978$. Dựa trên các mốc này, đồ án chọn độ lợi đơn vị để tái hiện trục SNR của Hình 2--7. Bảng dữ liệu \texttt{normalization.csv} ghi cả ba cấu hình để có thể đối chiếu trực tiếp. Cách chọn này là suy luận từ đường cong đã công bố.
+Đối chiếu với mốc đọc từ Hình~3 của \cite{linh} tại $20$~dB ($\mathrm{BLER}\approx 2\times 10^{-3}$ ở $T=1$ và $1.6\times 10^{-4}$ khi tăng $T$), quy ước độ lợi trung bình đơn vị cho $1.94\times 10^{-3}$ và $1.59\times 10^{-4}$ tại $T=10$. Ngược lại, luật $d^{-3}$ với $D=1$ cho $3.37\times 10^{-9}$, còn với $D=10$ cho $0.493$. Tương tự tại $k=450$~CU trên Hình~5, độ lợi đơn vị cho $1.06\times 10^{-5}$ (khớp nhận định của \cite{linh}), còn luật $d^{-3}$ với $D=10$ cho $0.978$. Vì vậy đồ án dùng độ lợi đơn vị cho Hình~2--7 và lưu cả ba cấu hình trong \texttt{normalization.csv} để đối chiếu.
 
-\subsection{Diễn giải kết quả tối ưu}
+\subsection{Diễn giải chênh lệch lợi ích tối ưu vị trí relay}
 
-Với $D=1$ và cùng thông số phần tối ưu của \cite{linh}, lợi SNR về công suất trong Bảng~\ref{tab:gains} xấp xỉ $2.13$--$2.26$ dB, so với khoảng $2.5$ dB trong bài báo. Đối với vị trí relay, bài báo nêu $6.25$ và $9.5$ dB, trong khi phép tái lập cho $0.32$ và $1.86$ dB. Nghiệm từ đạo hàm của \eqref{eq:objective} khớp với tối thiểu hóa vô hướng bị chặn và công thức trường hợp $TN=M$. Khi tối thiểu hóa trực tiếp BLER SDF theo xấp xỉ chuẩn, SNR cần thiết ở ngưỡng $10^{-5}$ giảm dưới $0.012$ dB trong cả bốn phép so sánh. Riêng bài toán vị trí tại $(2,3,4)$, mức lợi tăng từ $1.86$ lên $1.87$ dB. Do đó cách chọn hàm mục tiêu không giải thích được mức chênh lệch với bài gốc trong cấu hình này.
+Với cùng thông số tối ưu ($D=1$, $\eta=3$, $\beta=k=256$), lợi SNR của PA trong Bảng~\ref{tab:gains} đạt $2.13$--$2.26$~dB (gần mức $2.5$~dB của \cite{linh}). Tuy nhiên với RL ($\phi=0.7$ so với trung điểm $s=0.5$), bài gốc nêu $6.25$ và $9.5$~dB trong khi tái lập chính xác chỉ cho $0.32$ và $1.86$~dB. Khi tối thiểu hóa trực tiếp BLER SDF theo \eqref{eq:normalcdf}, SNR tại $10^{-5}$ giảm thêm dưới $0.012$~dB trên cả bốn cấu hình (riêng RL tại $(2,3,4)$ tăng từ $1.86$ lên $1.87$~dB). Do nghiệm đóng \eqref{eq:rl_closed} cho $(1,2,2)$ là $s^*=0.5499$ rất sát $0.5$, cách chọn hàm mục tiêu không thể tạo chênh lệch trên $6$~dB; sự khác biệt này nhiều khả năng do mốc không tối ưu trong đồ thị gốc lệch xa trung điểm hơn $0.5$.
 
-Ngoài ra, ở (58) trong \cite{linh}, hàng thứ ba của ma trận tọa độ bằng âm tổng hai hàng đầu. Ma trận có hạng hai và xác định được vị trí tương đối. Khi đã cố định tọa độ nguồn $\mathbf{x}_S$ và đích $\mathbf{x}_D$, tọa độ relay tối ưu trên đoạn thẳng được tính trực tiếp bởi $\mathbf{x}_R=\mathbf{x}_S+s(\mathbf{x}_D-\mathbf{x}_S)$.
+\subsection{Phạm vi diễn giải tham số độ dài khối \texorpdfstring{$k$}{k}}
 
-\subsection{Phạm vi diễn giải độ dài khối}
+Đồ án giữ $r=2\beta/k$ trong \eqref{eq:normal} và $k$~CU mỗi chặng trong \eqref{eq:delay} để đối chiếu \cite{linh}. Khi chuyển sang thiết kế thực tế có tổng ngân sách $K_{\mathrm{tot}}$~CU qua hai khe, nếu $k=K_{\mathrm{tot}}$ chia đều hai khe thì mỗi chặng có $k/2$~CU cho hạng phân tán và trễ; còn nếu $k$ là số CU vật lý mỗi khe thì tốc độ mã là $\beta/k$. Phân tách hai quy ước này tránh nhầm hệ số $2$ khi tính trễ triển khai.
 
-Để đối chiếu số với \cite{linh}, đồ án giữ $r=2\beta/k$ trong xác suất lỗi và $k$ CU cho chi phí mỗi chặng. Nếu $k$ là tổng ngân sách truyền qua hai chặng và được chia đều, mỗi chặng có $k/2$ CU để tính phân tán kênh và thời gian truyền. Nếu $k$ là số CU vật lý của từng chặng và mỗi chặng gửi lại đủ $\beta$ bit, tốc độ mỗi chặng là $\beta/k$. Tách rõ hai cách hiểu này là cần thiết khi chuyển kết quả mô phỏng sang một thiết kế triển khai có ngân sách CU cụ thể.
+\begin{table}[!t]
+\caption{Tổng hợp sáu điểm hiệu chỉnh kỹ thuật so với bài báo gốc \cite{linh}}
+\label{tab:errata}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.16\columnwidth} >{\raggedright\arraybackslash}p{0.32\columnwidth} >{\raggedright\arraybackslash}p{0.44\columnwidth}@{}}
+\toprule
+Vị trí \cite{linh} & Nội dung bài gốc & Hiệu chỉnh / Kiểm chứng \\
+\midrule
+Mục II (tr.~410) & Phương sai MRC ghi $2M\bar\gamma_{R_bD}$ & Phân bố $\mathrm{Gamma}(M,\mu_2)$ có phương sai đúng $M\mu_2^2$. \\
+Eq.~(8) & Nhánh cuối in $\gamma_X\ge\rho_L$ & Lỗi in chỉ số; biên đúng là $\gamma_X\ge\rho_H$ ($\rho_+$). \\
+Eq.~(14) & FDF dùng công thức XOR & Khi $\epsilon_1,\epsilon_2\to 1$ cho BLER $\to 0$; gói $\beta$ bit tuân theo \eqref{eq:fdf_phys}. \\
+Eq.~(30) & Ngoặc ôm chặng 1 gắn $(1-\bar\varepsilon_{SR_b})$ & Đảo nhãn: chặng 1 luôn phát, chặng 2 phụ thuộc $(1-\epsilon_1)$. \\
+Eq.~(38) & Đạo hàm theo $P_{R_b}$ in $d_1^\eta$ & Lỗi in khoảng cách; đúng phải là $d_2^\eta$ ở \eqref{eq:hess_pr}. \\
+Eq.~(58) & Suy ra $\mathbf{A}^{-1}$ tồn tại dù $\det\mathbf{A}=0$ & $\operatorname{rank}(\mathbf{A})=2\Rightarrow\mathbf{A}^{-1}$ không tồn tại; dùng \eqref{eq:coord_fix}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:errata} tổng hợp sáu phát hiện kỹ thuật xuyên suốt quá trình thẩm định công thức của \cite{linh}.
 
 \section{Kết luận}
 
-Tích phân xác suất lỗi độ dài khối hữu hạn và mô phỏng theo gói cho thấy lợi ích của TAS/PRS ở chặng đầu giảm khi số nhánh MRC giới hạn bậc phân tập. Với cấu hình $(2,4,3)$, dốc đo ở vùng SNR cao phù hợp với bậc phân tập 3. Phân bổ công suất và chọn vị trí relay cải thiện SNR yêu cầu ở BLER $10^{-5}$ trong cả hai cấu hình tối ưu được khảo sát. Quy ước độ lợi chặng, cách ghép lỗi FDF và định nghĩa $k$ quyết định cách diễn giải các đường cong và độ trễ. Mã nguồn, seed, dữ liệu và hình vector được cung cấp để tái lập các phép so sánh.
+Đồ án đã trình bày cơ sở lý thuyết, chứng minh toán học đầy đủ không lược bước và tái lập độc lập mạng chuyển tiếp hai chặng DF dùng TAS/PRS/MRC cho truyền gói ngắn URLLC \cite{linh}. Kết quả giải tích (xấp xỉ chuẩn, tuyến tính hóa dạng đóng, hai phép tiệm cận) khớp chặt mô phỏng Monte Carlo thích nghi (tỷ lệ bao phủ Wilson 95\% đạt $228/239 = 95.4\%$), khẳng định bậc phân tập $\Theta=\min(TN,M)$ và tốc độ hội tụ nhanh (4--5 bước) của Newton--Raphson cho PA và RL.
+
+Ba mở rộng mới cung cấp thêm các kết quả thiết kế giá trị: (i) Định lý~1 chứng minh tính lồi chặt đồng thời dưới $(\eta-1)\min(TN,M)>1$ và rút gọn tối ưu PA--RL về $\phi^*=s^*$, tiết kiệm tới $2.25$~dB so với mốc bất đối xứng; (ii) bộ thu SC giữ nguyên bậc phân tập với tổn hao chính xác $\frac{10}{M}\log_{10}(M!)$~dB, trong khi CSI lỗi thời ($\rho<1$) làm sụp đổ bậc phân tập về $1$; và (iii) định lượng sai số tuyến tính hóa $13.05\%$ tại $k=30$~CU ($4.16\%$ tại $k=100$~CU) kèm bản đồ miền khả thi URLLC tối đa hóa Goodput theo ràng buộc trễ. Mã nguồn chú thích chi tiết, dữ liệu CSV và kiểm thử tự động đảm bảo khả năng tái lập hoàn toàn.
+
+\appendix[Cấu trúc mã nguồn và tái lập kết quả]
+Toàn bộ thí nghiệm được viết bằng Python~3.11 (\texttt{numpy}, \texttt{scipy}, \texttt{matplotlib}) với chú thích tiếng Việt gắn trực tiếp theo từng số phương trình của \cite{linh} và các mở rộng:
+\begin{itemize}
+  \item \texttt{src/urllc.py}: Định nghĩa cấu trúc \texttt{Link}, CDF hai chặng (MRC, SC, CSI lỗi thời), cầu phương Gauss--Legendre 128 nút, công thức đóng (13)--(14), hai phép tiệm cận, thuật toán Newton--Raphson thống nhất và bộ mô phỏng Monte Carlo dừng thích nghi.
+  \item \texttt{src/experiments.py}: Tái tạo toàn bộ 11 đồ thị vector PDF (Hình~2--12) và 16 tệp CSV dữ liệu chuẩn (\texttt{results/data/}) với seed gốc \texttt{20261204}.
+  \item \texttt{src/verify.py}: Kiểm thử tự động tích phân mật độ, công thức đóng, bậc phân tập, hội tụ Newton--Raphson, Định lý~1, SC/CSI lỗi thời và tỷ lệ bao phủ Wilson 95\%.
+\end{itemize}
+Chạy tái lập hoàn chỉnh từ thư mục gốc dự án bằng hai lệnh: \texttt{python -m src.experiments} và \texttt{python -m src.verify}.

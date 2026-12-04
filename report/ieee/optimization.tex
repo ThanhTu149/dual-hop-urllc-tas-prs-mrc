@@ -1,0 +1,199 @@
+\section{Tối ưu hóa tài nguyên và các phân tích mở rộng}
+\label{sec:opt}
+
+Tại vùng URLLC ($\mathrm{BLER}\le 10^{-5}$), thay hàm mục tiêu phi lồi bằng dạng tiệm cận Riemann \eqref{eq:asym2} theo $(P_S,P_{R_b},d_1,d_2)$ hoặc cặp chuẩn hóa $(\phi,s)=(P_S/P_0,d_1/D)$:
+\begin{align}
+  J(P_S,P_{R_b},d_1,d_2)
+  &= \left(\frac{\theta\sigma^2 d_1^\eta}{P_S}\right)^p
+   + \frac{1}{M!}\left(\frac{\theta\sigma^2 d_2^\eta}{P_{R_b}}\right)^M,
+  \label{eq:obj_general}\\
+  J(\phi,s)
+  &= \left[\frac{\theta(Ds)^\eta}{\phi\bar\gamma}\right]^p
+   + \frac{1}{M!}\left[\frac{\theta[D(1-s)]^\eta}{(1-\phi)\bar\gamma}\right]^M.
+  \label{eq:objective}
+\end{align}
+
+\subsection{Tối ưu hóa phân bổ công suất (PA)}
+
+Cố định vị trí $(d_1,d_2)$, bài toán PA tìm $\min_{P_S,P_{R_b}>0} J(P_S,P_{R_b})$ với $P_S+P_{R_b}\le P_0$.
+
+\begin{proposition}[Tính lồi chặt của bài toán PA]
+Bài toán PA là bài toán tối ưu lồi chặt, nên điều kiện KKT xác định nghiệm toàn cục duy nhất $\mathbf{P}^*=(P_S^*,P_{R_b}^*)$.
+\end{proposition}
+
+\begin{IEEEproof}
+Các phần tử ma trận Hessian $\mathbf{H}(\mathbf{P})$ của \eqref{eq:obj_general} là \cite{rao}:
+\begin{align}
+  \frac{\partial^2 J}{\partial P_S\partial P_{R_b}} &= 0,\qquad
+  \frac{\partial^2 J}{\partial P_S^2} = p(p+1)\frac{(\theta\sigma^2 d_1^\eta)^p}{P_S^{p+2}} > 0, \label{eq:hess_ps}\\
+  \frac{\partial^2 J}{\partial P_{R_b}^2} &= \frac{M(M+1)}{M!}\frac{(\theta\sigma^2 d_2^\eta)^M}{P_{R_b}^{M+2}} > 0. \label{eq:hess_pr}
+\end{align}
+Do $\mathbf{H}(\mathbf{P})\succ 0$ và ràng buộc tuyến tính lồi, bài toán lồi chặt. Lưu ý (38) trong \cite{linh} bị lỗi in $d_1^\eta$ thay vì $d_2^\eta$ như ở \eqref{eq:hess_pr}.
+\end{IEEEproof}
+
+Lập hàm Lagrange với ràng buộc đẳng thức $P_S+P_{R_b}=P_0$:
+\begin{align}
+  \mathcal{L}_1(P_S,P_{R_b},\psi_1)
+  &= \frac{(\theta\sigma^2 d_1^\eta)^p}{P_S^p}
+   + \frac{(\theta\sigma^2 d_2^\eta)^M}{M!\,P_{R_b}^M} \nonumber\\
+  &\quad - \psi_1(P_S+P_{R_b}-P_0).
+  \label{eq:lag_pa}
+\end{align}
+Điều kiện dừng $\nabla\mathcal{L}_1=\mathbf{0}$ cho
+\begin{equation}
+  \frac{p(\theta\sigma^2 d_1^\eta)^p}{P_S^{p+1}}
+  = \frac{M(\theta\sigma^2 d_2^\eta)^M}{M!\,P_{R_b}^{M+1}} = -\psi_1,
+  \qquad P_S + P_{R_b} = P_0.
+  \label{eq:kkt_pa}
+\end{equation}
+Khử $P_{R_b}$ theo $\phi=P_S/P_0$ dẫn tới phương trình đơn điệu duy nhất (tương đương (42) của \cite{linh}):
+\begin{equation}
+  g_{\mathrm{PA}}(\phi) = \phi + Z_1\,\phi^{\frac{p+1}{M+1}} - 1 = 0,
+  \label{eq:pa_eq}
+\end{equation}
+với $Z_1 = \bigl[M c_2 / (p c_1)\bigr]^{\frac{1}{M+1}}>0$, $c_1=(\theta d_1^\eta/\bar\gamma)^p$, $c_2=(\theta d_2^\eta/\bar\gamma)^M/M!$. Khi $p=TN=M$, $\bar\gamma$ tự triệt tiêu và \eqref{eq:pa_eq} cho nghiệm đóng độc lập SNR (tương ứng (47) của \cite{linh}):
+\begin{align}
+  \phi^* &= \left[1 + \left(\frac{1}{M!}\right)^{\frac{1}{M+1}}\!\left(\frac{d_2}{d_1}\right)^{\frac{\eta M}{M+1}}\right]^{-1}, \nonumber\\
+  P_S^* &= \phi^* P_0,\qquad P_{R_b}^* = (1-\phi^*)P_0.
+  \label{eq:pa_closed}
+\end{align}
+
+\subsection{Tối ưu vị trí relay (RL) và hiệu chỉnh tọa độ tuyến tính}
+
+Cố định công suất $(P_S,P_{R_b})$, bài toán RL giải $\min_{d_1,d_2>0} J(d_1,d_2)$ với $d_1+d_2=D$. Với $\eta>1$, $\partial^2 J/\partial d_i^2 > 0$ và đạo hàm chéo bằng $0$ nên bài toán lồi chặt. Từ hàm Lagrange $\mathcal{L}_2=J-\psi_2(d_1+d_2-D)$, hệ KKT là
+\begin{align}
+  p\eta\frac{(\theta\sigma^2)^p}{P_S^p}d_1^{p\eta-1}
+  &= \frac{M\eta}{M!}\frac{(\theta\sigma^2)^M}{P_{R_b}^M}d_2^{M\eta-1} = \psi_2, \nonumber\\
+  d_1 + d_2 &= D.
+  \label{eq:kkt_rl}
+\end{align}
+Biến đổi theo $s=d_1/D$ cho phương trình đơn điệu (tương ứng (53) của \cite{linh}):
+\begin{equation}
+  g_{\mathrm{RL}}(s) = s + Z_2\,s^{\frac{p\eta-1}{M\eta-1}} - 1 = 0,
+  \label{eq:rl_eq}
+\end{equation}
+với $Z_2=\bigl[p\tilde c_1/(M\tilde c_2)\bigr]^{\frac{1}{M\eta-1}}$, $\tilde c_1=(\theta D^\eta/(\phi\bar\gamma))^p$, $\tilde c_2=(\theta D^\eta/((1-\phi)\bar\gamma))^M/M!$. Khi $p=M$, nghiệm đóng (tương ứng (55) của \cite{linh}) là
+\begin{align}
+  s^* &= \left[1 + (M!)^{\frac{1}{M\eta-1}}\!\left(\frac{1-\phi}{\phi}\right)^{\frac{M}{M\eta-1}}\right]^{-1}, \nonumber\\
+  d_1^* &= s^* D,\qquad d_2^* = (1-s^*)D.
+  \label{eq:rl_closed}
+\end{align}
+
+\begin{remark}[Hiệu chỉnh hệ phương trình tọa độ (58) trong \cite{linh}]
+Ở Nhận xét~5 của \cite{linh}, tác giả viết $\mathbf{A}\mathbf{x}=\mathbf{b}$ với $\mathbf{x}=[x_S^*,x_R^*,x_D^*]^{\mathsf{T}}$ và
+$\mathbf{A}=\bigl[\begin{smallmatrix}-1 & 1 & 0\\ 0 & -1 & 1\\ 1 & 0 & -1\end{smallmatrix}\bigr]$,
+rồi kết luận $\det(\mathbf{A})=0$ suy ra $\mathbf{A}^{-1}$ tồn tại. Đây là mâu thuẫn đại số tuyến tính: hàng ba bằng âm tổng hai hàng đầu nên $\operatorname{rank}(\mathbf{A})=2<3$, $\det(\mathbf{A})=0$ và \textbf{$\mathbf{A}^{-1}$ không tồn tại}. Khi cố định $\mathbf{x}_S,\mathbf{x}_D\in\mathbb{R}^2$, tọa độ relay tối ưu trên đoạn thẳng được tính trực tiếp bởi
+\begin{equation}
+  \mathbf{x}_R^* = \mathbf{x}_S + s^*(\mathbf{x}_D - \mathbf{x}_S).
+  \label{eq:coord_fix}
+\end{equation}
+\end{remark}
+
+\subsection{Mở rộng 1: Định lý tối ưu đồng thời PA--RL}
+\label{sec:ext1_math}
+
+Bài gốc \cite{linh} chỉ tối ưu rời từng biến $\phi$ hoặc $s$. Ta thiết lập định lý sau cho bài toán quy hoạch đồng thời hai biến $(\phi,s)\in(0,1)^2$.
+
+\begin{theorem}[Tính lồi chặt đồng thời và đẳng thức $\phi^*=s^*$]
+Xét bài toán $\min_{(\phi,s)\in(0,1)^2} J(\phi,s)$ với $J(\phi,s)$ cho bởi \eqref{eq:objective}. Nếu hệ số suy hao thỏa mãn
+\begin{equation}
+  (\eta - 1)\min(TN, M) > 1,
+  \label{eq:joint_convex_cond}
+\end{equation}
+thì $J(\phi,s)$ \textbf{lồi chặt đồng thời} trên $(0,1)^2$ và nghiệm tối ưu toàn cục duy nhất $(\phi^*,s^*)$ luôn thỏa mãn
+\begin{equation}
+  \phi^* = s^*,
+  \label{eq:phi_eq_s}
+\end{equation}
+với $s^*$ là nghiệm duy nhất của phương trình đơn điệu một ẩn
+\begin{equation}
+  g_{\mathrm{J}}(s) = s + Z_3\,s^{\frac{(\eta-1)p - 1}{(\eta-1)M - 1}} - 1 = 0,
+  \label{eq:joint_eq}
+\end{equation}
+trong đó $Z_3 = \bigl[p\hat c_1/(M\hat c_2)\bigr]^{\frac{1}{(\eta-1)M-1}}$, $\hat c_1=(\theta D^\eta/\bar\gamma)^p$, $\hat c_2=(\theta D^\eta/\bar\gamma)^M/M!$. Khi $p=TN=M$, nghiệm đóng độc lập SNR là
+\begin{equation}
+  \phi^* = s^* = \left[1 + (M!)^{\frac{1}{(\eta-1)M - 1}}\right]^{-1}.
+  \label{eq:joint_closed}
+\end{equation}
+\end{theorem}
+
+\begin{IEEEproof}
+Viết $J(\phi,s)=\hat c_1 f_p(\phi,s) + \hat c_2 f_M(1-\phi,1-s)$ với $f_q(u,v)=v^{\eta q}u^{-q}$. Ma trận Hessian $2\times 2$ của $f_q$ có $\frac{\partial^2 f_q}{\partial u^2}=q(q+1)v^{\eta q}u^{-q-2}>0$, $\frac{\partial^2 f_q}{\partial v^2}=\eta q(\eta q-1)v^{\eta q-2}u^{-q}>0$, $\frac{\partial^2 f_q}{\partial u\partial v}=-\eta q^2 v^{\eta q-1}u^{-q-1}$, cho định thức
+\begin{align}
+  \det\mathbf{H}(f_q) &= q^2 v^{2\eta q-2}u^{-2q-2}\bigl[\eta(q+1)(\eta q-1)-\eta^2 q^2\bigr] \nonumber\\
+  &= \eta q^2 v^{2\eta q-2}u^{-2q-2}\bigl[(\eta-1)q - 1\bigr].
+  \label{eq:hess_det}
+\end{align}
+Dưới \eqref{eq:joint_convex_cond}, cả $f_p$ và $f_M$ đều có $\mathbf{H}\succ 0$, nên tổng $J(\phi,s)$ lồi chặt trên $(0,1)^2$. Đặt $A=\hat c_1 s^{\eta p}\phi^{-p}$ và $B=\hat c_2(1-s)^{\eta M}(1-\phi)^{-M}$. Hệ $\nabla J(\phi^*,s^*)=\mathbf{0}$ tương đương
+\begin{equation}
+  \frac{pA}{\phi^*} = \frac{MB}{1-\phi^*},\qquad
+  \frac{\eta pA}{s^*} = \frac{\eta MB}{1-s^*}.
+\end{equation}
+Chia hai đẳng thức vế theo vế suy ngay $(1-\phi^*)/\phi^*=(1-s^*)/s^*\Leftrightarrow\phi^*=s^*$. Thế $\phi=s$ vào điều kiện dừng cho \eqref{eq:joint_eq} và \eqref{eq:joint_closed}.
+\end{IEEEproof}
+
+Cả ba phương trình \eqref{eq:pa_eq}, \eqref{eq:rl_eq} và \eqref{eq:joint_eq} đều có chung cấu trúc đơn điệu tăng chặt $u+Zu^\kappa-1=0$ trên $(0,1)$, nên được giải thống nhất bằng phương pháp Newton--Raphson bậc hai trong Thuật toán~\ref{alg:unified} (tương ứng Algorithms~1--2 của \cite{linh} và Mở rộng~1).
+
+\begin{ieeealg}{Giải Newton--Raphson thống nhất cho PA, RL và PA--RL đồng thời}{alg:unified}
+\textbf{Đầu vào:} Cấu hình $(T,N,M,\theta,\bar\gamma,D,\eta)$, chiến lược $\mathcal{S}\in\{\text{PA},\text{RL},\text{Joint}\}$, sai số $\varepsilon=10^{-13}$, $N_{\max}=1000$.\\
+\textbf{Đầu ra:} Nghiệm tối ưu $u^*\in(0,1)$ ($\phi^*$, $s^*$, hoặc $\phi^*=s^*$).\\
+1:\; Đặt $p\leftarrow TN$. \textbf{Nếu} $p=M$ \textbf{thì trả về} nghiệm đóng từ \eqref{eq:pa_closed} (PA), \eqref{eq:rl_closed} (RL) hoặc \eqref{eq:joint_closed} (Joint).\\
+2:\; Xác định cặp hệ số $(Z,\kappa)$ theo chiến lược $\mathcal{S}$:\\
+\phantom{2:\; } $\bullet$ \textbf{PA:} $Z\leftarrow Z_1$ từ \eqref{eq:pa_eq}, $\kappa\leftarrow (p+1)/(M+1)$.\\
+\phantom{2:\; } $\bullet$ \textbf{RL:} $Z\leftarrow Z_2$ từ \eqref{eq:rl_eq}, $\kappa\leftarrow (p\eta-1)/(M\eta-1)$.\\
+\phantom{2:\; } $\bullet$ \textbf{Joint:} $Z\leftarrow Z_3$ từ \eqref{eq:joint_eq}, $\kappa\leftarrow [(\eta-1)p-1]/[(\eta-1)M-1]$.\\
+3:\; Khởi tạo $u^{(0)}\leftarrow 0.5$.\\
+4:\; \textbf{Lặp} $t=0,1,\dots,N_{\max}-1$:\\
+5:\;\quad $f\leftarrow u^{(t)} + Z(u^{(t)})^\kappa - 1$; \textbf{nếu} $|f|<\varepsilon$ \textbf{thì dừng}.\\
+6:\;\quad $f'\leftarrow 1 + Z\kappa(u^{(t)})^{\kappa-1}$; $\Delta\leftarrow f/f'$.\\
+7:\;\quad \textbf{Khi} $u^{(t)}-\Delta\notin(0,1)$ \textbf{thì} $\Delta\leftarrow\Delta/2$ (giảm chấn an toàn).\\
+8:\;\quad $u^{(t+1)}\leftarrow u^{(t)}-\Delta$; \textbf{nếu} $|\Delta|<\varepsilon$ \textbf{thì dừng}.\\
+9:\; \textbf{Trả về} $u^*\leftarrow u^{(t+1)}$.\\
+\end{ieeealg}
+
+\subsection{Mở rộng 2: Bộ thu SC tại đích và CSI lỗi thời ở PRS}
+\label{sec:ext2_math}
+
+\subsubsection{Đánh đổi phần cứng với kết hợp chọn lọc SC tại đích}
+Nếu nút đích IoT chỉ trang bị một chuỗi RF theo cơ chế SC thay cho MRC, SNR chặng hai là $X_2^{\mathrm{SC}}=\max_{m=1,\dots,M}\gamma_{R_b D_m}$ với
+\begin{equation}
+  F_2^{\mathrm{SC}}(x) = \bigl[1-\exp(-x/\mu_2)\bigr]^M
+  \;\underset{x/\mu_2\to 0}{\sim}\; \left(\frac{x}{\mu_2}\right)^M.
+  \label{eq:cdf_sc}
+\end{equation}
+SC bảo toàn nguyên vẹn bậc phân tập $\min(TN,M)$; tuy nhiên khi chặng hai thống trị ($M<TN$), BLER tăng đúng $M!$ lần so với MRC, tương đương tổn hao SNR tiệm cận chính xác:
+\begin{equation}
+  \Delta_{\mathrm{SC/MRC}} = \frac{10}{M}\log_{10}(M!)\quad\text{(dB)}.
+  \label{eq:sc_penalty}
+\end{equation}
+
+\subsubsection{CSI lỗi thời (Outdated CSI) trong bước chọn PRS}
+Khi kênh biến đổi theo thời gian với trễ phản hồi $T_d$, kênh thực tế liên hệ với kênh ước lượng lúc chọn qua hệ số tương quan công suất $\rho=J_0^2(2\pi f_D T_d)\in[0,1]$ \cite{suraweera}:
+\begin{equation}
+  h_{t^*,b} = \sqrt{\rho}\,\hat h_{t^*,b} + \sqrt{1-\rho}\,e,\qquad e\sim\mathcal{CN}(0,\Omega_1).
+  \label{eq:outdated_model}
+\end{equation}
+Cho trước cực đại ước lượng $\hat X_1=y$, SNR thực tế $X_1^{\mathrm{out}}$ tuân theo phân bố chi bình phương không tâm bậc 2 có biến đổi Laplace có điều kiện:
+\begin{equation}
+  \mathcal{L}_{X_1^{\mathrm{out}}|y}(\zeta) = \frac{1}{1+\zeta(1-\rho)\mu_1}\exp\!\left(-\frac{\zeta\rho y}{1+\zeta(1-\rho)\mu_1}\right).
+\end{equation}
+Lấy tích phân theo mật độ $f_{\hat X_1}(y)$ từ \eqref{eq:pdf1} cho biến đổi Laplace không điều kiện:
+\begin{equation}
+  \mathcal{L}_{X_1^{\mathrm{out}}}(\zeta)
+  = \sum_{n=0}^{p-1}(-1)^n\binom{p}{n+1}\frac{1}{1+\zeta\mu_{1,n}},
+\end{equation}
+với $\mu_{1,n}=\mu_1[n(1-\rho)+1]/(n+1)$. Biến đổi ngược từng hạng tử rút ra CDF dạng đóng chính xác:
+\begin{equation}
+  F_1^{\mathrm{out}}(x;\rho)
+  = \sum_{n=0}^{p-1}(-1)^n\binom{p}{n+1}\left[1-\exp\!\left(-\frac{x}{\mu_{1,n}}\right)\right].
+  \label{eq:cdf_outdated}
+\end{equation}
+Khi $x/\mu_1\to 0$, $F_1^{\mathrm{out}}(x;\rho)\sim c_{\mathrm{out}}(\rho)(x/\mu_1)$, trong đó
+\begin{align}
+  c_{\mathrm{out}}(\rho)
+  &= \sum_{n=0}^{p-1}(-1)^n\binom{p}{n+1}\frac{n+1}{n(1-\rho)+1} \nonumber\\
+  &= p\sum_{n=0}^{p-1}(-1)^n\binom{p-1}{n}\int_0^1 u^{n(1-\rho)}\,\mathrm{d}u \nonumber\\
+  &= p\int_0^1\bigl(1-u^{1-\rho}\bigr)^{p-1}\,\mathrm{d}u.
+  \label{eq:cout_beta}
+\end{align}
+Với mọi $\rho\in[0,1)$, $c_{\mathrm{out}}(\rho)>0$, chứng tỏ \textbf{bậc phân tập chặng 1 lập tức sụp đổ từ $TN$ về $1$, kéo bậc phân tập đầu cuối của toàn hệ thống từ $\min(TN,M)$ xuống $1$}.
