@@ -1,0 +1,22 @@
+\section{Đối chiếu với bài báo gốc}
+\label{sec:discussion}
+
+\subsection{Chuẩn hóa các đường hiệu năng}
+
+Mục V-A của \cite{linh} ghi $D=10$ và tỷ lệ khoảng cách $0.7/0.3$. Nếu áp dụng hàm suy hao của mục tối ưu cho các đường hiệu năng, tăng $D$ từ 1 lên 10 trong khi giữ $d_1/D$ và $\phi$ cố định làm giảm cả hai SNR chặng đúng 30 dB tại $\eta=3$. Kiểm tra số xác nhận rằng dịch trục $\bar\gamma$ thêm 30 dB phục hồi đầy đủ các giá trị BLER theo cùng mô hình.
+
+Các mốc Hình 3 của \cite{linh} tại 20 dB cho BLER khoảng $2\times10^{-3}$ ở $T=1$ và khoảng $1.6\times10^{-4}$ khi tăng $T$. Với độ lợi trung bình bằng 1 ở mỗi chặng, kết quả lần lượt là $1.94\times10^{-3}$ và $1.59\times10^{-4}$ ở $T=10$. Cùng phép tính tại $T=10$ với luật $d^{-3}$ và $D=1$ cho BLER $3.37\times10^{-9}$. Tại $k=450$ trong kịch bản Hình 5, giá trị cho độ lợi đơn vị là $1.06\times10^{-5}$, còn luật $d^{-3}$ với $D=10$ cho BLER khoảng $0.978$. Dựa trên các mốc này, đồ án chọn độ lợi đơn vị để tái hiện trục SNR của Hình 2--7. Bảng dữ liệu \texttt{normalization.csv} ghi cả ba cấu hình để có thể đối chiếu trực tiếp. Cách chọn này là suy luận từ đường cong đã công bố.
+
+\subsection{Diễn giải kết quả tối ưu}
+
+Với $D=1$ và cùng thông số phần tối ưu của \cite{linh}, lợi SNR về công suất trong Bảng~\ref{tab:gains} xấp xỉ $2.13$--$2.26$ dB, so với khoảng $2.5$ dB trong bài báo. Đối với vị trí relay, bài báo nêu $6.25$ và $9.5$ dB, trong khi phép tái lập cho $0.32$ và $1.86$ dB. Nghiệm từ đạo hàm của \eqref{eq:objective} khớp với tối thiểu hóa vô hướng bị chặn và công thức trường hợp $TN=M$. Khi tối thiểu hóa trực tiếp BLER SDF theo xấp xỉ chuẩn, SNR cần thiết ở ngưỡng $10^{-5}$ giảm dưới $0.012$ dB trong cả bốn phép so sánh. Riêng bài toán vị trí tại $(2,3,4)$, mức lợi tăng từ $1.86$ lên $1.87$ dB. Do đó cách chọn hàm mục tiêu không giải thích được mức chênh lệch với bài gốc trong cấu hình này.
+
+Ngoài ra, ở (58) trong \cite{linh}, hàng thứ ba của ma trận tọa độ bằng âm tổng hai hàng đầu. Ma trận có hạng hai và xác định được vị trí tương đối. Khi đã cố định tọa độ nguồn $\mathbf{x}_S$ và đích $\mathbf{x}_D$, tọa độ relay tối ưu trên đoạn thẳng được tính trực tiếp bởi $\mathbf{x}_R=\mathbf{x}_S+s(\mathbf{x}_D-\mathbf{x}_S)$.
+
+\subsection{Phạm vi diễn giải độ dài khối}
+
+Để đối chiếu số với \cite{linh}, đồ án giữ $r=2\beta/k$ trong xác suất lỗi và $k$ CU cho chi phí mỗi chặng. Nếu $k$ là tổng ngân sách truyền qua hai chặng và được chia đều, mỗi chặng có $k/2$ CU để tính phân tán kênh và thời gian truyền. Nếu $k$ là số CU vật lý của từng chặng và mỗi chặng gửi lại đủ $\beta$ bit, tốc độ mỗi chặng là $\beta/k$. Tách rõ hai cách hiểu này là cần thiết khi chuyển kết quả mô phỏng sang một thiết kế triển khai có ngân sách CU cụ thể.
+
+\section{Kết luận}
+
+Tích phân xác suất lỗi độ dài khối hữu hạn và mô phỏng theo gói cho thấy lợi ích của TAS/PRS ở chặng đầu giảm khi số nhánh MRC giới hạn bậc phân tập. Với cấu hình $(2,4,3)$, dốc đo ở vùng SNR cao phù hợp với bậc phân tập 3. Phân bổ công suất và chọn vị trí relay cải thiện SNR yêu cầu ở BLER $10^{-5}$ trong cả hai cấu hình tối ưu được khảo sát. Quy ước độ lợi chặng, cách ghép lỗi FDF và định nghĩa $k$ quyết định cách diễn giải các đường cong và độ trễ. Mã nguồn, seed, dữ liệu và hình vector được cung cấp để tái lập các phép so sánh.

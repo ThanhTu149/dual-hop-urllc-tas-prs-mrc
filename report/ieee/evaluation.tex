@@ -1,0 +1,98 @@
+\section{Thiết kế thí nghiệm và kết quả}
+
+\begin{table}[!t]
+\caption{Kịch bản và tham số mô phỏng}
+\label{tab:scenarios}
+\centering\footnotesize
+\begin{tabular}{@{}c p{0.75\columnwidth}@{}}
+\toprule
+Hình & Tham số khảo sát \\
+\midrule
+2 & $T=1,2,3$, $(N,M)=(2,3)$, SNR $0$--$30$ dB \\
+3 & $T=1,\ldots,10$, $(N,M)=(2,3)$, SNR $10,15,20$ dB \\
+4 & $T=2$, $N,M=1,\ldots,6$, SNR $5,10,15$ dB \\
+5 & $(T,N,M)=(2,4,3)$, $k=100$--$900$ CU, SNR $10,15,20$ dB \\
+6 & $(2,4,3)$, $k=256,512,1024$ CU, SNR $0$--$18$ dB \\
+7 & $(2,4,3)$, SNR $20$ dB, $\alpha=0.5,1.5,2.5$ \\
+8--9 & $(1,2,2)$ và $(2,3,4)$, SNR $-5$--$35$ dB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cấu hình và kiểm chứng số}
+
+Bảng~\ref{tab:scenarios} ghép từng kịch bản với hình tương ứng của \cite{linh}. Tham số mặc định là $\beta=256$ bit và $k=256$ CU. Hình 2--7 dùng $\phi=0.7$, và hai chặng có độ lợi công suất trung bình bằng 1. Hình 8--9 dùng \eqref{eq:means} với $D=1$ và $\eta=3$. Phần~\ref{sec:discussion} trình bày đối chiếu các quy ước này bằng số.
+
+Ở mỗi điểm Monte Carlo, mô phỏng sinh $10^6$ gói, lấy cực đại trên $TN$ mẫu fading mũ ở chặng đầu và tổng $M$ mẫu ở chặng sau. Hai phép thử Bernoulli dùng \eqref{eq:normal} để sinh lỗi chặng, rồi ghép theo \eqref{eq:sdf} hoặc \eqref{eq:fdf}. Mỗi điểm có seed riêng từ seed đầu $20261204$. Đây là mô phỏng ở cấp gói có điều kiện theo fading, nên đối chiếu được phép lấy trung bình và quy tắc ghép lỗi trong cùng mô hình xấp xỉ chuẩn. Mã không triển khai bộ mã hóa hoặc giải mã kênh cụ thể.
+
+Các ký hiệu rỗng trên Hình 2--3 và 5--9 là ước lượng Monte Carlo, với số lỗi và khoảng Wilson 95\% trong CSV. Với $10^6$ gói và 0 lỗi quan sát, cận trên Wilson 95\% xấp xỉ $3.84\times 10^{-6}$. Các điểm 0 lỗi được giữ trong CSV và bỏ dấu trên trục log. Trong 158 điểm mà số lỗi và số gói đúng kỳ vọng đều từ 10 trở lên, 153 khoảng Wilson chứa BLER giải tích. Tích phân mật độ thích nghi được dùng để kiểm tra độc lập \eqref{eq:normalcdf}. Bậc phân tập và nghiệm tối ưu còn được đối chiếu với dốc đuôi và phép tối thiểu hóa bị chặn.
+
+\begin{figure*}[t]
+\halffigure{fig2_protocols}{Lỗi đầu cuối của SDF và quy tắc FDF XOR với $N=2$, $M=3$.}{fig:protocols}\hfill
+\halffigure{fig3_source_antennas}{Ảnh hưởng của số anten phát khi $N=2$, $M=3$.}{fig:antennas}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{fig4_relay_receive_grid.pdf}
+\caption{Bản đồ BLER theo số relay và anten thu tại ba mức SNR, với $T=2$. Điểm Monte Carlo của lưới được lưu trong CSV.}
+\label{fig:grid}
+\end{figure*}
+
+\begin{figure*}[t]
+\halffigure{fig5_blocklength}{Ảnh hưởng của chiều dài khối tại $(T,N,M)=(2,4,3)$.}{fig:block}\hfill
+\halffigure{fig6_asymptotics}{So sánh tích phân tuyến tính hóa (liền), xấp xỉ chuẩn (chấm) và tiệm cận tích phân (gạch) với $(T,N,M)=(2,4,3)$.}{fig:asym}
+\end{figure*}
+
+\subsection{Quy tắc DF và số nhánh phân tập}
+
+Hình~\ref{fig:protocols} cho thấy tại 0 dB với $T=1$, SDF cho BLER $0.9999$, còn quy tắc FDF XOR cho $0.0317$. Đây là vùng lỗi hai chặng xuất hiện đồng thời với xác suất lớn. Tại 20 dB, hai giá trị cùng xấp xỉ $1.94\times10^{-3}$ do tích hai lỗi chặng nhỏ so với lỗi từng chặng.
+
+Trong Hình~\ref{fig:antennas}, tại 20 dB, tăng $T$ từ 1 lên 2 đưa BLER từ $1.94\times10^{-3}$ xuống $1.62\times10^{-4}$. Khi $T=3$, BLER còn $1.59\times10^{-4}$. Khi $T\ge2$, $TN>M$ và nhánh MRC trở thành giới hạn chính ở vùng này. Với $T=2$, kết quả Hình~\ref{fig:grid} tại 15 dB cho BLER lần lượt $0.279$, $0.272$, $0.0162$ và $1.17\times10^{-6}$ cho $(N,M)=(1,1),(6,1),(1,6),(6,6)$. Tăng riêng số relay cho lợi ích nhỏ khi chỉ có một anten thu. Với nhiều nhánh thu hơn, chất lượng chặng đầu cũng cần được cải thiện để đạt BLER thấp.
+
+\subsection{Chiều dài khối và tiệm cận}
+
+Trong Hình~\ref{fig:block}, tại 20 dB, BLER giảm từ $0.108$ ở $k=100$ CU xuống $1.06\times10^{-5}$ ở $450$ CU, rồi còn $7.06\times10^{-7}$ ở $900$ CU. Việc tăng $k$ vừa làm giảm tốc độ $r$ ở cùng tải tin, vừa thu hẹp vùng chuyển tiếp của hàm lỗi. Ở SNR thấp, đường FDF XOR có thể tăng rồi giảm theo $k$ vì một chặng đi qua vùng lỗi trung gian trong khi chặng còn lại vẫn thường xuyên lỗi.
+
+Hình~\ref{fig:asym} đối chiếu ba đường tính theo $k$. Với $(T,N,M,k)=(2,4,3,256)$, dốc đo từ xấp xỉ chuẩn trên 25--40 dB là $2.993$, phù hợp với $\min(8,3)=3$. Tại 40 dB, xấp xỉ tuyến tính hóa cho $1.6824\times10^{-10}$, tiệm cận tích phân cho $1.6837\times10^{-10}$ và tiệm cận trung điểm cho $1.6667\times10^{-10}$. Tại 10 dB, tiệm cận tích phân là $0.170$, còn tuyến tính hóa là $0.0808$. Vì vậy, độ phù hợp ở đuôi không suy rộng được xuống vùng SNR thấp.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{fig7_latency_goodput.pdf}
+\caption{Độ trễ kỳ vọng và thông lượng hữu ích theo chiều dài khối đối với SDF tại 20 dB, với $(T,N,M)=(2,4,3)$.}
+\label{fig:latency}
+\end{figure*}
+
+\subsection{Độ trễ và thông lượng hữu ích}
+
+Đặt thời gian giải mã mỗi chặng là $\alpha k$. Với SDF, chặng đầu luôn diễn ra, còn chặng hai chỉ diễn ra nếu relay giải mã đúng. Từ kỳ vọng thời gian trên mỗi gói phát và số bit hữu ích ở đích,
+\begin{align}
+ \tau&=(1+\alpha)k(2-\epsilon_1),\label{eq:delay}\\
+ g&=\frac{\beta(1-\epsilon_{\mathrm{SDF}})}{\tau}.\label{eq:goodput}
+\end{align}
+$\tau$ có đơn vị CU và $g$ có đơn vị bit/CU. Hai chú thích chặng trong (30) của \cite{linh} bị đảo vị trí so với luồng truyền. Nếu relay luôn phát như FDF thì $\tau=2(1+\alpha)k$. Các biểu thức lược bỏ báo hiệu, xử lý chọn relay và trễ hàng đợi.
+
+Ở Hình~\ref{fig:latency}, $k=450$ CU và $\alpha=1.5$ cho $\tau\simeq2250$ CU và $g\simeq0.114$ bit/CU. Với 3~$\mu$s/CU như ví dụ trong \cite{linh}, độ trễ mô hình là 6.75~ms. BLER ở điểm này bằng $1.062\times10^{-5}$, hơi cao hơn ngưỡng $10^{-5}$. Quét $k$ theo từng CU quanh ngưỡng cho $k=457$ CU, với BLER $9.94\times10^{-6}$ và độ trễ khoảng $6.86$~ms. Giá trị $k$ phải được chọn cùng tiêu chí BLER và thời gian truyền.
+
+\begin{figure*}[t]
+\halffigure{fig8_power}{Phân bổ công suất tại $d_1/D=0.7$, $D=1$ và $\eta=3$. Bộ ba trong chú giải là $(T,N,M)$.}{fig:power}\hfill
+\halffigure{fig9_location}{Bố trí relay tại $\phi=0.7$, $D=1$ và $\eta=3$. Bộ ba trong chú giải là $(T,N,M)$.}{fig:location}
+\end{figure*}
+
+\subsection{Phân bổ công suất và vị trí relay}
+
+Hình~\ref{fig:power} cố định vị trí và so sánh nghiệm \eqref{eq:objective} với chia đôi công suất. Hình~\ref{fig:location} cố định công suất và đối chiếu vị trí tối ưu với relay ở trung điểm. Bảng~\ref{tab:gains} đánh giá bằng tích phân xấp xỉ chuẩn SDF tại BLER $10^{-5}$. Tại vùng này, sai khác với quy tắc XOR nhỏ hơn độ làm tròn SNR. Tối ưu công suất cấp khoảng 87--88\% ngân sách cho nguồn tại điểm đạt mục tiêu vì vị trí mặc định khiến chặng đầu dài hơn. Với công suất giữ ở $\phi=0.7$, relay tối ưu nằm tại $s=0.550$ hoặc $0.586$. Mức lợi vị trí nhỏ hơn mức công bố trong \cite{linh} khi đánh giá lại theo cùng mục tiêu và mốc trung điểm.
+
+\begin{table}[!t]
+\caption{SNR yêu cầu tại $\epsilon_{\mathrm{SDF}}=10^{-5}$ (dB)}
+\label{tab:gains}
+\centering\footnotesize
+\begin{tabular}{@{}l c r r r@{}}
+\toprule
+Bài toán & $(T,N,M)$ & Mốc đều & Tối ưu & Lợi SNR \\
+\midrule
+Công suất & $(1,2,2)$ & 28.16 & 26.03 & 2.13 \\
+Công suất & $(2,3,4)$ & 11.20 & 8.94 & 2.26 \\
+Vị trí & $(1,2,2)$ & 25.16 & 24.85 & 0.32 \\
+Vị trí & $(2,3,4)$ & 9.96 & 8.10 & 1.86 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,50 @@
+% Compile from this directory with XeLaTeX twice.
+\DeclareFontFamily{TU}{ptm}{}
+\DeclareFontShape{TU}{ptm}{m}{n}{<->ssub * lmr/m/n}{}
+\DeclareFontShape{TU}{ptm}{bx}{n}{<->ssub * lmr/bx/n}{}
+\DeclareFontShape{TU}{ptm}{m}{it}{<->ssub * lmr/m/it}{}
+\DeclareFontShape{TU}{ptm}{bx}{it}{<->ssub * lmr/bx/it}{}
+\documentclass[journal,a4paper,10pt]{IEEEtran}
+\usepackage{amsmath,amssymb,graphicx,booktabs}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}[SmallCapsFont=texgyretermes-regular.otf,SmallCapsFeatures={Letters=SmallCaps}]
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[unicode,hidelinks]{hyperref}
+\graphicspath{{../../results/figures/}}
+\renewcommand{\abstractname}{Tóm tắt}
+\renewcommand{\IEEEkeywordsname}{Từ khóa}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{BẢNG}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\dbltopfraction}{0.67}
+\newcommand{\halffigure}[3]{%
+  \begin{minipage}[t]{\columnwidth}\centering
+  \includegraphics[width=\linewidth]{#1.pdf}%
+  \caption{#2}\label{#3}\end{minipage}}
+
+\hypersetup{pdftitle={Mô phỏng mạng chuyển tiếp hai chặng TAS/PRS/MRC cho truyền gói ngắn URLLC},pdfauthor={Lê Thanh Tú}}
+\markboth{MÔ PHỎNG HỆ THỐNG TRUYỀN THÔNG, ĐỒ ÁN CÁ NHÂN, UTH}%
+{LÊ THANH TÚ: MẠNG CHUYỂN TIẾP HAI CHẶNG TAS/PRS/MRC CHO URLLC}
+
+\begin{document}
+\title{Mô phỏng mạng chuyển tiếp hai chặng\\ TAS/PRS/MRC cho truyền gói ngắn URLLC}
+\author{Lê~Thanh~Tú%
+\thanks{Học phần Mô phỏng hệ thống truyền thông, Trường Đại học Giao thông vận tải TP. Hồ Chí Minh (UTH). Mã nguồn và dữ liệu: \url{https://github.com/ThanhTu149/dual-hop-urllc-tas-prs-mrc}.}}
+\maketitle
+
+\begin{abstract}
+Đồ án tái hiện tám kịch bản đánh giá mạng chuyển tiếp hai chặng giải mã rồi chuyển tiếp (DF) cho truyền gói ngắn trên kênh Rayleigh giả tĩnh. Hệ thống chọn anten phát (TAS) và relay từng phần (PRS) ở chặng đầu rồi kết hợp tỷ số cực đại (MRC) ở đích. Tỷ lệ lỗi khối được tính bằng tích phân của xấp xỉ chuẩn độ dài khối hữu hạn, đối chiếu với tuyến tính hóa hàm lỗi và mô phỏng Monte Carlo. Phân tích xác định bậc phân tập là $\min(TN,M)$, với $T$ anten phát, $N$ relay và $M$ anten thu. Báo cáo đánh giá thêm độ trễ và thông lượng hữu ích theo chiều dài khối, lượng hóa lợi ích của phân bổ công suất và bố trí relay tại mục tiêu lỗi $10^{-5}$, đồng thời đối chiếu cách chuẩn hóa khoảng cách và quy tắc ghép lỗi của bài gốc.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Chuyển tiếp DF, độ dài khối hữu hạn, Monte Carlo, Rayleigh giả tĩnh, TAS/PRS/MRC, URLLC.
+\end{IEEEkeywords}
+
+\input{system}
+\input{analysis}
+\input{evaluation}
+\input{discussion}
+\newpage
+\input{references}
+\end{document}

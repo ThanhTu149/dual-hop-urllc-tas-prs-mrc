@@ -1,0 +1,40 @@
+\section{Giới thiệu}
+
+Truyền gói ngắn phục vụ các ứng dụng cần độ tin cậy cao và độ trễ thấp, chẳng hạn điều khiển công nghiệp qua mạng vô tuyến. Với một gói chỉ có vài trăm lần sử dụng kênh, xác suất lỗi vẫn đáng kể khi tốc độ mã tiến sát dung lượng. Xấp xỉ chuẩn ở độ dài khối hữu hạn mô tả vùng chuyển tiếp này thông qua độ phân tán kênh \cite{polyanskiy}. Trên kênh fading giả tĩnh, mỗi khối chịu một hiện thực kênh và xác suất lỗi có điều kiện phải được lấy trung bình theo fading \cite{yang}.
+
+Linh \textit{và cộng sự} \cite{linh} phân tích hệ thống DF hai chặng dùng TAS, PRS và MRC, đồng thời tối ưu công suất phát và vị trí relay. Đồ án xây dựng lại các kịch bản Hình 2--9 của \cite{linh} từ công thức và mã mô phỏng độc lập. Các nội dung kiểm chứng gồm tích phân xấp xỉ chuẩn, tích phân tuyến tính hóa, bậc phân tập ở SNR cao và độ nhạy với quy ước khoảng cách. Dữ liệu CSV ghi lại điều kiện chạy, số gói quan sát và khoảng tin cậy của từng điểm Monte Carlo.
+
+\section{Mô hình hệ thống}
+
+\begin{figure}[!b]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+    endpoint/.style={draw,rounded corners=1.5pt,minimum height=10mm,align=center,inner xsep=3pt},
+    link/.style={-{Latex[length=2mm]},thick}]
+  \node[endpoint] (s) {Nguồn $S$\\$T$ anten};
+  \node[endpoint,right=13mm of s] (r) {Relay $R_b$\\chọn từ $N$};
+  \node[endpoint,right=13mm of r] (d) {Đích $D$\\$M$ anten};
+  \draw[link] (s) -- node[above,font=\scriptsize]{Khe 1} node[below,font=\scriptsize]{$d_1$} (r);
+  \draw[link] (r) -- node[above,font=\scriptsize]{Khe 2} node[below,font=\scriptsize]{$d_2$} (d);
+  \node[below=2mm of s] {TAS};
+  \node[below=2mm of r] {PRS và DF};
+  \node[below=2mm of d] {MRC};
+\end{tikzpicture}
+\caption{Hai khe truyền của hệ thống TAS/PRS/MRC. Nguồn và đích không có liên kết trực tiếp.}
+\label{fig:model}
+\end{figure}
+
+Hình~\ref{fig:model} gồm nguồn $S$ có $T$ anten, $N$ relay đơn anten và đích có $M$ anten. Hệ thống bán song công thực hiện hai khe thời gian cho mỗi gói. Trong khe đầu, nguồn chọn một cặp anten và relay bằng SNR lớn nhất. Trong khe sau, relay đã chọn giải mã rồi phát lại và đích kết hợp đồng pha $M$ nhánh thu. PRS dùng thông tin kênh chặng đầu để chọn relay. Độ lợi của các liên kết độc lập, không đổi trong một khối và có phân bố mũ do biên độ Rayleigh.
+
+Ký hiệu $D=d_1+d_2$ là tổng khoảng cách giữa hai đầu mút, $d_1$ và $d_2$ là khoảng cách từng chặng, $\eta$ là hệ số suy hao, $\sigma^2$ là công suất nhiễu và $P_0$ là tổng công suất phát. Với $\phi=P_S/P_0$ và $\bar\gamma=P_0/\sigma^2$, SNR trung bình trên mỗi nhánh là
+\begin{equation}
+  \mu_1=\phi\bar\gamma d_1^{-\eta},\qquad
+  \mu_2=(1-\phi)\bar\gamma d_2^{-\eta}.
+  \label{eq:means}
+\end{equation}
+Đặt $p=TN$. Hai SNR tức thời $X_1,X_2$ lần lượt là cực đại của $p$ biến mũ trung bình $\mu_1$ và tổng của $M$ biến mũ trung bình $\mu_2$. Vì chỉ số relay được chọn chỉ phụ thuộc chặng đầu, phân bố chặng hai vẫn như nhau với mọi chỉ số relay dưới giả thiết đồng phân bố. Do đó $X_1$ và $X_2$ độc lập với các hàm phân bố
+\begin{align}
+ F_1(x)&=\bigl[1-\exp(-x/\mu_1)\bigr]^p,\label{eq:cdf1}\\
+ F_2(x)&=\frac{\gamma_{\ell}(M,x/\mu_2)}{\Gamma(M)},\qquad x\geq 0,\label{eq:cdf2}
+\end{align}
+trong đó $\gamma_{\ell}$ là hàm gamma thiếu dưới. $\mu_2$ là trung bình một nhánh, còn đầu ra MRC có trung bình $M\mu_2$ và phương sai $M\mu_2^2$.

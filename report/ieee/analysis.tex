@@ -1,0 +1,57 @@
+\section{Phân tích lỗi khối và tối ưu}
+
+\subsection{Độ dài khối hữu hạn}
+
+Để tái hiện (7) của \cite{linh}, báo cáo dùng đúng cặp tham số $r=2\beta/k$ và $k$ trong hạng phân tán. $\beta$ là số bit thông tin và CU là một lần sử dụng kênh. Với một SNR tức thời $x$, xác suất lỗi có điều kiện được xấp xỉ bởi
+\begin{equation}
+ q(x)=Q\!\left(\frac{\log_2(1+x)-r}{\sqrt{V(x)/k}}\right),\quad
+ V(x)=\frac{1-(1+x)^{-2}}{(\ln 2)^2},
+ \label{eq:normal}
+\end{equation}
+với $q(0)=1$ theo giới hạn. Tích phân từng phần cho lỗi trung bình chặng $i$ là
+\begin{equation}
+ \epsilon_i=\mathbb{E}[q(X_i)]
+ =\int_0^\infty F_i(x)\,[-q'(x)]\,\mathrm{d}x .
+ \label{eq:normalcdf}
+\end{equation}
+Mã đổi biến $t=\ln(1+x)$ và dùng Gauss--Legendre 128 nút tại vùng đối số $Q$ từ $-12$ đến $12$. Phần khối lượng bỏ qua tối đa $2Q(12)$ vì $0\le F_i\le1$. Mã tính $1-\exp(-x/\mu_1)$ bằng \texttt{expm1} và dùng hàm gamma chuẩn hóa cho $F_2$ để giữ độ chính xác ở vùng lỗi nhỏ.
+
+Đặt $\theta=2^r-1$, $w=\sqrt{2\pi(2^{2r}-1)/k}$ và $\rho_{\pm}=\theta\pm w/2$. Tuyến tính hóa \cite{makki} thay $q(x)$ bằng một đoạn dốc $-1/w$ quanh $\theta$, kẹp vào $[0,1]$. Tích phân tương ứng là
+\begin{equation}
+ \epsilon_i^{\mathrm{lin}}=\frac{1}{w}
+  \int_{\max(0,\rho_-)}^{\rho_+} F_i(x)\,\mathrm{d}x .
+ \label{eq:linear}
+\end{equation}
+Biên của đoạn lỗi bằng 0 là $\rho_+$, sửa chỉ số $\rho_L$ in ở nhánh cuối của (8) trong \cite{linh}.
+
+\subsection{Quy tắc lỗi đầu cuối}
+
+Với DF chọn lọc (SDF), relay chỉ phát khi giải mã thành công. Gói gốc lỗi nếu chặng đầu thất bại hoặc chặng hai thất bại sau khi chặng đầu thành công. Đối với quy tắc FDF của (14) trong \cite{linh}, lỗi là XOR của hai biến cố lỗi chặng. Hai biểu thức lần lượt là
+\begin{align}
+ \epsilon_{\mathrm{SDF}} &= \epsilon_1+(1-\epsilon_1)\epsilon_2,\label{eq:sdf}\\
+ \epsilon_{\mathrm{FDF,XOR}} &= \epsilon_1(1-\epsilon_2)+(1-\epsilon_1)\epsilon_2.
+ \label{eq:fdf}
+\end{align}
+Hiệu bằng $\epsilon_1\epsilon_2$. Nếu cả hai lỗi chặng tiến tới 1, công thức XOR tiến về 0 vì hai lỗi được triệt tiêu theo quy tắc nhị phân. Với gói $\beta$ bit và giả thiết đích khi giải sai chọn đều một từ khác từ đang được chuyển tiếp, xác suất quay lại gói gốc sau hai lỗi chỉ là $1/(2^\beta-1)$. Khi đó BLER bằng $\epsilon_{\mathrm{SDF}}-\epsilon_1\epsilon_2/(2^\beta-1)$. Đồ án giữ XOR để đối chiếu đường cong gốc và dùng SDF cho tiêu chí độ tin cậy gói.
+
+\subsection{Bậc phân tập và tối ưu}
+
+Từ \eqref{eq:cdf1} và \eqref{eq:cdf2}, các số hạng bậc thấp nhất tại $x/\mu_i\to0$ là $(x/\mu_1)^p$ và $(x/\mu_2)^M/M!$. Đặt
+\begin{equation}
+ A_j=\frac{\rho_+^{j+1}-\max(0,\rho_-)^{j+1}}{w(j+1)} .
+ \label{eq:moment}
+\end{equation}
+Tiệm cận của \eqref{eq:linear} cho cả hai quy tắc DF là $A_p/\mu_1^p+A_M/(M!\mu_2^M)$. Tích hai lỗi chặng tắt nhanh hơn từng số hạng riêng. Với công suất và vị trí tương đối cố định bên trong miền khả thi, bậc phân tập là
+\begin{equation}
+ d=-\lim_{\bar\gamma\to\infty}\frac{\ln\epsilon_{\mathrm{e2e}}}{\ln\bar\gamma}
+ =\min(TN,M).
+ \label{eq:diversity}
+\end{equation}
+
+Để đối chiếu tối ưu của \cite{linh}, dùng xấp xỉ trung điểm $A_j\simeq\theta^j$. Với $s=d_1/D$, mục tiêu là
+\begin{equation}
+ J(\phi,s)=\left[\frac{\theta(Ds)^\eta}{\phi\bar\gamma}\right]^p
+ +\frac{1}{M!}\left[\frac{\theta[D(1-s)]^\eta}{(1-\phi)\bar\gamma}\right]^M.
+ \label{eq:objective}
+\end{equation}
+Khi cố định $s$, $J=a\phi^{-p}+b(1-\phi)^{-M}$ với $a,b>0$. Khi cố định $\phi$, $J=c s^{\eta p}+d(1-s)^{\eta M}$ với $c,d>0$. Đạo hàm bậc hai dương trên $(0,1)$ trong các cấu hình dùng ở đây. Mỗi bài toán được giải riêng bằng nghiệm đạo hàm cấp một trên khoảng chặn $[0,1]$, sau khi khử mẫu cho bài toán công suất. Nghiệm được tính ở từng SNR vì hệ số tương đối thay đổi khi $p\ne M$. Với $p=M$, chia tỷ số hai vế của điều kiện cực trị cho phép kiểm tra nghiệm dạng đóng.
