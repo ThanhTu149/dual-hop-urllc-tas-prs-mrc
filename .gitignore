@@ -1,8 +1,11 @@
 /Dual-hop_relaying_networks_for_short-packet_URLLCs_Performance_analysis_and_optimization.pdf
-/ELEARNING_*.py
+/ELEARNING_*
 /.venv/
 __pycache__/
 *.aux
 *.log
 *.out
+*.toc
+*.lof
+*.lot
 *.synctex.gz

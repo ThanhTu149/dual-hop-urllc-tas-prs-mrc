@@ -1,0 +1,33 @@
+\chapter{KẾT LUẬN, HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN}
+
+\section{Kết luận}
+
+Đồ án cá nhân đã hoàn thành đầy đủ cả ba yêu cầu đề ra cho bài báo của Linh \textit{và cộng sự} (\textit{JCN}, 2022) \cite{linh}: xây dựng báo cáo chi tiết (tài liệu này), biên soạn bài báo tóm tắt chuẩn IEEE LaTeX hai cột dài đúng 11 trang (\texttt{report/ieee/paper.pdf}), và hoàn thiện bộ mã nguồn mô phỏng Python có chú thích đầy đủ (\texttt{src/}). Các kết quả cốt lõi đạt được gồm:
+\begin{enumerate}
+  \item \textbf{Chứng minh toán học đầy đủ và chính xác:} Dẫn xuất từng bước mọi công thức từ CDF hai chặng, tích phân từng phần BLER, dạng đóng tuyến tính hóa Eqs.~(11)--(12), hai cách tiếp cận tiệm cận, mệnh đề bậc phân tập $\Theta=\min(TN,M)$, đến chứng minh lồi bằng ma trận Hessian, KKT và hội tụ bậc hai của thuật toán Newton--Raphson (4--5 bước lặp).
+  \item \textbf{Tái lập và thẩm định tin cậy:} Tái hiện trọn vẹn tám kịch bản Fig.~2--9 của \cite{linh} kèm kiểm chứng Monte Carlo dừng thích nghi đạt tỷ lệ bao phủ \textbf{228/239 điểm (95.4\%)} khoảng tin cậy Wilson 95\%, đồng thời phát hiện và hiệu chỉnh rõ ràng sáu điểm kỹ thuật trong bản in của \cite{linh}.
+  \item \textbf{Ba phân tích mở rộng mang giá trị thiết kế thực tế:}
+  \begin{itemize}
+    \item \textit{Mở rộng 1:} Chứng minh tính lồi chặt đồng thời dưới $(\eta-1)\min(TN,M)>1$ và rút gọn tối ưu hai biến PA--RL về đẳng thức $\phi^*=s^*$, tiết kiệm tới $2.25$~dB cho $(1,2,2)$ và $1.82$~dB cho $(2,3,4)$ so với cấu hình $(0.7,0.7)$.
+    \item \textit{Mở rộng 2:} Lượng hóa chính xác tổn hao khi thay MRC bằng SC tại đích bằng $(10/M)\log_{10}(M!)$~dB (khớp đo đạc tới $0.01$~dB) và chứng minh bằng biến đổi Laplace lẫn mô phỏng kênh phức tương quan sự sụp đổ bậc phân tập từ $\min(TN,M)$ xuống $1$ khi CSI chặng đầu lỗi thời ($\rho<1$).
+    \item \textit{Mở rộng 3:} Định lượng sai số tuyến tính hóa đạt $13.05\%$ ở $k=30$~CU và giảm xuống $4.16\%$ tại mốc $k=100$~CU, đồng thời xây dựng bản đồ miền khả thi URLLC trên mặt phẳng $(\beta,k)$ tối đa hóa Goodput theo ràng buộc độ trễ $5$~ms và $10$~ms.
+  \end{itemize}
+\end{enumerate}
+
+\section{Hạn chế của nghiên cứu hiện tại}
+
+Để đảm bảo tính khách quan khoa học, báo cáo ghi nhận ba giới hạn chính của mô hình hiện tại:
+\begin{itemize}
+  \item \textbf{Mô phỏng ở mức gói có điều kiện theo fading:} Bộ mô phỏng Monte Carlo sinh trực tiếp các hiện thực kênh fading Rayleigh và kết hợp TAS/PRS/MRC/SC, nhưng dùng hàm xấp xỉ chuẩn Polyanskiy $q(X_i)$ cho bước quyết định lỗi khối thay vì mô phỏng toàn bộ chuỗi mã hóa/giải mã vật lý từng bit (như Polar code hay LDPC độ dài ngắn trên điều chế QAM/PSK).
+  \item \textbf{Giả thiết kênh i.i.d. và không nhiễu đồng kênh:} Mô hình giả thiết các nhánh kênh trong từng chặng phân bố giống hệt nhau (i.i.d.), chưa xét trường hợp các nút relay phân bố ngẫu nhiên không đồng nhất (i.n.d.), tương quan không gian giữa các anten gần nhau hoặc nhiễu đồng kênh từ các cell lân cận.
+  \item \textbf{Độ trễ chỉ tính ở lớp vật lý:} Công thức độ trễ $\tau=(1+\alpha)k(2-\epsilon_1)$ bỏ qua độ trễ hàng đợi ở lớp MAC, thời gian huấn luyện ước lượng CSI và báo hiệu chọn relay PRS.
+\end{itemize}
+
+\section{Hướng phát triển tiếp theo}
+
+Từ các kết quả và giới hạn trên, một số hướng mở rộng giàu tiềm năng có thể tiếp tục phát triển:
+\begin{enumerate}
+  \item Tích hợp bộ mã kênh thực tế cho gói ngắn (mã Polar 5G-NR dùng giải mã CRC-Aided SCL hoặc mã BCH ngắn) vào mô phỏng baseband để so sánh trực tiếp khoảng cách hiệu năng giữa mã thực tế và giới hạn Polyanskiy.
+  \item Mở rộng sang mô hình kênh fading tổng quát hơn như Nakagami-$m$ hoặc Rician (phản ánh thành phần tia truyền thẳng LOS trong nhà máy công nghiệp), đồng thời xét bài toán tối ưu đồng thời ba biến $(k,\phi,s)$ nhằm cực đại hóa Goodput dưới ràng buộc kép $(\mathrm{BLER}\le 10^{-5},\, \tau\le\tau_{\max})$.
+  \item Khảo sát tích hợp bề mặt phản xạ thông minh tái cấu hình (RIS / Active STAR-RIS) hoặc đa truy nhập phân chia tốc độ (RSMA) cho mạng chuyển tiếp URLLC đa người dùng hướng tới 6G.
+\end{enumerate}

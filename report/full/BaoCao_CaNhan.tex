@@ -1,0 +1,284 @@
+% Biên dịch 3 lần bằng XeLaTeX từ thư mục report/full:
+%   xelatex -halt-on-error -interaction=nonstopmode BaoCao_CaNhan.tex
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=0.88]
+\usepackage[a4paper,top=25mm,bottom=25mm,left=30mm,right=20mm,headheight=16pt,headsep=10pt,footskip=26pt]{geometry}
+\usepackage{graphicx,booktabs,array,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\graphicspath{{../../results/figures/}{assets/}}
+
+% Giãn dòng và đoạn chuẩn báo cáo đại học Việt Nam (1.3x)
+\linespread{1.28}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{4pt}
+\raggedbottom
+
+% Việt hóa tên mặc định
+\renewcommand{\chaptername}{CHƯƠNG}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH}
+\renewcommand{\listtablename}{DANH MỤC BẢNG}
+\renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+\renewcommand{\appendixname}{PHỤ LỤC}
+\renewcommand{\proofname}{Chứng minh}
+
+% Định dạng tiêu đề Chương gọn, trang trọng chuẩn UTH
+\makeatletter
+\def\@makechapterhead#1{%
+  \vspace*{6pt}%
+  {\parindent\z@\raggedright\normalfont
+    \ifnum \c@secnumdepth >\m@ne
+      \Large\bfseries \@chapapp\space \thechapter.\space #1\par\nobreak
+    \else
+      \Large\bfseries #1\par\nobreak
+    \fi
+    \vskip 4pt
+    \hrule height 0.6pt
+    \vskip 14pt
+  }}
+\def\@makeschapterhead#1{%
+  \vspace*{6pt}%
+  {\parindent\z@\centering\normalfont
+    \Large\bfseries #1\par\nobreak
+    \vskip 14pt
+  }}
+
+% Header và Footer chuẩn báo cáo học phần UTH
+\def\ps@uthreport{%
+  \def\@oddhead{%
+    \vbox{\offinterlineskip
+      \hbox to \textwidth{\footnotesize\itshape Mạng chuyển tiếp hai chặng TAS/PRS/MRC cho truyền gói ngắn URLLC\hfill Lê Thanh Tú --- MSSV: 049206004778}%
+      \vskip 3pt
+      \hbox to \textwidth{\leaders\hrule height 0.4pt\hfill}%
+    }%
+  }%
+  \def\@evenhead{\@oddhead}%
+  \def\@oddfoot{%
+    \vbox{\offinterlineskip
+      \hbox to \textwidth{\leaders\hrule height 0.4pt\hfill}%
+      \vskip 5pt
+      \hbox to \textwidth{\footnotesize Đồ án cá nhân --- Mô phỏng Hệ thống Truyền thông (UTH)\hfill Trang \thepage}%
+    }%
+  }%
+  \def\@evenfoot{\@oddfoot}%
+}
+\def\ps@plain{%
+  \def\@oddhead{}%
+  \def\@evenhead{}%
+  \def\@oddfoot{\hfil\footnotesize\thepage\hfil}%
+  \def\@evenfoot{\@oddfoot}%
+}
+\makeatother
+
+% Môi trường Định lý / Mệnh đề / Nhận xét
+\newtheorem{theorem}{Định lý}[chapter]
+\newtheorem{proposition}{Mệnh đề}[chapter]
+\newtheorem{remark}{Nhận xét}[chapter]
+
+% Khung nhấn mạnh các phát hiện / lưu ý kỹ thuật (thuần LaTeX, hỗ trợ công thức toán)
+\newsavebox{\noteboxsave}
+\newenvironment{notebox}[1]{%
+  \par\vspace{6pt}\noindent
+  \begin{lrbox}{\noteboxsave}%
+    \begin{minipage}{\dimexpr\textwidth-15.2pt\relax}%
+      \textbf{\color{teal!60!black}#1}\par\vspace{3pt}\small
+}{%
+    \end{minipage}%
+  \end{lrbox}%
+  {\setlength{\fboxsep}{7pt}\setlength{\fboxrule}{0.6pt}%
+   \fcolorbox{teal!70!black}{teal!4}{\usebox{\noteboxsave}}}%
+  \par\vspace{6pt}%
+}
+
+% Lệnh chèn hình cột đơn & hình đôi rõ nét
+\newcommand{\figsingle}[3]{%
+  \begin{figure}[!htbp]\centering
+    \includegraphics[width=0.78\linewidth,height=0.38\textheight,keepaspectratio]{#1.pdf}
+    \caption{#2}\label{#3}
+  \end{figure}}
+\newcommand{\figwide}[3]{%
+  \begin{figure}[!htbp]\centering
+    \includegraphics[width=0.98\linewidth,height=0.38\textheight,keepaspectratio]{#1.pdf}
+    \caption{#2}\label{#3}
+  \end{figure}}
+
+\hypersetup{
+  pdftitle={Báo cáo Đồ án cá nhân: Mạng chuyển tiếp hai chặng TAS/PRS/MRC cho truyền gói ngắn URLLC},
+  pdfauthor={Lê Thanh Tú - 049206004778}
+}
+
+\begin{document}
+
+% ========================== TRANG BÌA CHÍNH THỨC UTH ==========================
+\newgeometry{top=23mm,bottom=23mm,left=24mm,right=24mm}
+\begin{titlepage}
+\centering
+\vspace*{3mm}
+{\large\bfseries TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI TP. HỒ CHÍ MINH\par}
+{\large\bfseries VIỆN ĐÀO TẠO CHẤT LƯỢNG CAO\par}
+\vspace{3mm}
+\rule{0.42\textwidth}{0.6pt}\par
+\vspace{7mm}
+\includegraphics[width=0.66\textwidth]{uth_shape_logo.png}\par
+\vspace{9mm}
+{\Large\bfseries BÁO CÁO ĐỒ ÁN CÁ NHÂN\par}
+\vspace{7mm}
+{\fontsize{13.5pt}{19pt}\selectfont\bfseries
+Tên đề tài: PHÂN TÍCH HIỆU NĂNG, TỐI ƯU HÓA\\
+VÀ MÔ PHỎNG MẠNG CHUYỂN TIẾP HAI CHẶNG\\
+TAS/PRS/MRC CHO TRUYỀN THÔNG GÓI TIN NGẮN URLLC\par}
+\vspace{5mm}
+{\normalsize\bfseries\itshape
+(DUAL-HOP RELAYING NETWORKS FOR SHORT-PACKET URLLCS:\\
+PERFORMANCE ANALYSIS AND OPTIMIZATION)\par}
+\vspace{3mm}
+{\small Tái lập, chứng minh chi tiết, kiểm chứng số và phát triển mở rộng bài báo\\
+Linh \textit{và cộng sự}, \textit{Journal of Communications and Networks}, vol. 24, no. 4, pp. 408--418, Aug. 2022\\
+DOI: 10.23919/JCN.2022.000020\par}
+\vspace{10mm}
+
+\begin{flushleft}
+\hspace*{6mm}\begin{tabular}{@{}l c l@{}}
+\textbf{MÔN HỌC}      & : & Mô Phỏng Hệ Thống Truyền Thông \\[3pt]
+\textbf{MÃ HP}        & : & 012012500803 \\[3pt]
+\textbf{GVHD}         & : & Võ Tấn Sang \\[3pt]
+\textbf{SV THỰC HIỆN} & : & Lê Thanh Tú \\[3pt]
+\textbf{MÃ SỐ SV}     & : & 049206004778 \\[3pt]
+\textbf{KHO MÃ NGUỒN} & : & \texttt{github.com/ThanhTu149/dual-hop-urllc-tas-prs-mrc}
+\end{tabular}
+\end{flushleft}
+
+\vfill
+{\large\bfseries TP. Hồ Chí Minh, tháng 12 năm 2026\par}
+\vspace*{3mm}
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=1.6pt]
+    ($(current page.north west)+(16mm,-16mm)$) rectangle
+    ($(current page.south east)+(-16mm,16mm)$);
+  \draw[line width=0.5pt]
+    ($(current page.north west)+(18.5mm,-18.5mm)$) rectangle
+    ($(current page.south east)+(-18.5mm,18.5mm)$);
+\end{tikzpicture}%
+\end{titlepage}
+\restoregeometry
+
+% ========================== PHẦN MỞ ĐẦU (TRANG LA MÃ) ==========================
+\pagenumbering{roman}
+\pagestyle{plain}
+
+\phantomsection
+\chapter*{TÓM TẮT}
+\addcontentsline{toc}{chapter}{TÓM TẮT}
+
+Báo cáo trình bày cơ sở lý thuyết, chứng minh toán học chi tiết qua từng bước, thiết kế mô phỏng tái lập bằng Python và ba phân tích mở rộng cho bài báo của Nguyễn Thị Yến Linh, Ngô Hoàng Tú, Phạm Ngọc Sơn và Võ Nguyễn Quốc Bảo (\textit{Journal of Communications and Networks}, tháng 8/2022, DOI: \texttt{10.23919/JCN.2022.000020}) \cite{linh}. Bài báo gốc khảo sát mạng chuyển tiếp hai chặng giải mã--chuyển tiếp (DF) bán song công phục vụ truyền thông gói tin ngắn siêu tin cậy độ trễ thấp (URLLC) trên kênh fading Rayleigh giả tĩnh độc lập, kết hợp lựa chọn anten phát (TAS) tại nguồn $T$ anten, chọn nút chuyển tiếp từng phần (PRS) trong cụm $N$ relay và kết hợp tỷ số cực đại (MRC) tại đích $M$ anten.
+
+Trong báo cáo, toàn bộ nền tảng lý thuyết (giới hạn độ dài khối hữu hạn Polyanskiy, kênh Rayleigh giả tĩnh, TAS/PRS/MRC, SDF/FDF) được trình bày hệ thống; mọi phương trình từ hàm phân bố SNR, công thức đóng tỷ lệ lỗi khối (BLER) tuyến tính hóa Eqs.~(11)--(12), hai cách tiếp cận tiệm cận SNR cao, mệnh đề bậc phân tập $\Theta=\min(TN,M)$, độ trễ, thông lượng hữu ích (Goodput), đến chứng minh tính lồi bằng ma trận Hessian, điều kiện KKT, nghiệm đóng $TN=M$ và thuật toán Newton--Raphson đều được chứng minh lại chi tiết không lược bước.
+
+Bộ mã nguồn Python độc lập (\texttt{src/urllc.py}, \texttt{src/experiments.py}, \texttt{src/verify.py}) tái hiện trọn vẹn tám kịch bản gốc (Fig.~2--9 của \cite{linh}) bằng cầu phương Gauss--Legendre 128 nút và mô phỏng Monte Carlo dừng thích nghi (tối đa $10^7$ gói ở vùng đuôi BLER nhỏ), đạt tỷ lệ bao phủ \textbf{228/239 điểm (95.4\%)} trong khoảng tin cậy Wilson 95\%. Quá trình kiểm chứng độc lập cũng phát hiện, hiệu chỉnh và đối chiếu định lượng sáu điểm kỹ thuật trong bản in của bài báo gốc (phương sai đầu ra MRC, cận trên $\rho_H$ ở Eq.~(8), hành vi XOR của FDF ở SNR thấp, đảo nhãn ngoặc ôm độ trễ ở Eq.~(30), lỗi in $d_1^\eta$ ở Eq.~(38), tính không khả nghịch của ma trận hạng 2 ở Eq.~(58), cùng phân tích chuẩn hóa khoảng cách $D=10$ và mức lợi tối ưu vị trí relay).
+
+Trên nền tảng tái lập chuẩn xác đó, đồ án phát triển \textbf{ba mở rộng mới}: (i) chứng minh Định lý tính lồi chặt đồng thời dưới điều kiện $(\eta-1)\min(TN,M)>1$ và rút gọn tối ưu hai biến công suất--vị trí (Joint PA--RL) về đẳng thức $\phi^*=s^*$, tiết kiệm tới $2.25$~dB so với mốc bất đối xứng; (ii) so sánh bộ thu chọn lọc SC với MRC tại đích (khớp công thức tổn hao $\frac{10}{M}\log_{10}(M!)$~dB tới $0.01$~dB) và chứng minh bằng biến đổi Laplace lẫn mô phỏng kênh phức tương quan rằng CSI chặng đầu lỗi thời ($\rho<1$) làm sụp đổ bậc phân tập hệ thống từ $\min(TN,M)$ xuống $1$; và (iii) định lượng sai số xấp xỉ ở vùng gói siêu ngắn ($k<100$~CU) kết hợp xây dựng bản đồ miền khả thi URLLC trên mặt phẳng $(\beta,k)$ tối đa hóa Goodput theo ràng buộc độ trễ $5$~ms và $10$~ms.
+
+\vspace{6pt}
+\noindent\textit{Từ khóa:} Chuyển tiếp DF, CSI lỗi thời, độ dài khối hữu hạn, kết hợp chọn lọc (SC), kết hợp tỷ số cực đại (MRC), mô phỏng Monte Carlo, Rayleigh giả tĩnh, TAS/PRS/MRC, tối ưu đồng thời PA--RL, URLLC.
+
+\clearpage
+{\linespread{1.08}\selectfont\tableofcontents}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH}
+{\linespread{1.05}\selectfont\listoffigures}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG}
+{\linespread{1.08}\selectfont\listoftables}
+
+\clearpage
+\phantomsection
+\chapter*{DANH MỤC KÝ HIỆU VÀ CHỮ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC KÝ HIỆU VÀ CHỮ VIẾT TẮT}
+
+\section*{1. Chữ viết tắt}
+\begin{center}\small
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{0.78\textwidth}@{}}
+\toprule
+\textbf{Viết tắt} & \textbf{Diễn giải đầy đủ} \\
+\midrule
+AWGN  & Additive White Gaussian Noise --- Nhiễu trắng Gauss cộng \\
+BLER  & Block Error Rate --- Tỷ lệ lỗi khối \\
+CDF   & Cumulative Distribution Function --- Hàm phân bố tích lũy \\
+CRC   & Cyclic Redundancy Check --- Kiểm tra dư thừa vòng \\
+CSI   & Channel State Information --- Thông tin trạng thái kênh \\
+CU    & Channel Use --- Lần sử dụng kênh \\
+DF    & Decode-and-Forward --- Giải mã và chuyển tiếp \\
+e2e   & End-to-End --- Đầu cuối \\
+FDF   & Fixed Decode-and-Forward --- Chuyển tiếp giải mã cố định \\
+KKT   & Karush--Kuhn--Tucker --- Điều kiện tối ưu KKT \\
+MC    & Monte Carlo --- Phương pháp mô phỏng thống kê Monte Carlo \\
+MRC   & Maximum Ratio Combining --- Kết hợp tỷ số cực đại \\
+PA    & Power Allocation --- Phân bổ công suất \\
+PDF   & Probability Density Function --- Hàm mật độ xác suất \\
+PRS   & Partial Relay Selection --- Lựa chọn nút chuyển tiếp từng phần \\
+RF    & Radio Frequency --- Tần số vô tuyến \\
+RL    & Relay Location --- Vị trí đặt nút chuyển tiếp \\
+SC    & Selection Combining --- Kết hợp chọn lọc \\
+SDF   & Selective Decode-and-Forward --- Chuyển tiếp giải mã chọn lọc \\
+SNR   & Signal-to-Noise Ratio --- Tỷ số tín hiệu trên nhiễu \\
+SPC   & Short-Packet Communications --- Truyền thông gói tin ngắn \\
+TAS   & Transmit Antenna Selection --- Lựa chọn anten phát \\
+URLLC & Ultra-Reliable Low-Latency Communications --- Truyền thông siêu tin cậy, độ trễ thấp \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{2. Bảng ký hiệu toán học và đối chiếu với bài báo gốc \cite{linh}}
+\begin{center}\small
+\begin{tabular}{@{}c c >{\raggedright\arraybackslash}p{0.64\textwidth}@{}}
+\toprule
+\textbf{Báo cáo} & \textbf{Bài \cite{linh}} & \textbf{Ý nghĩa vật lý / toán học} \\
+\midrule
+$T, N, M$ & $T, N, M$ & Số anten nguồn $S$, số relay $R_n$, số anten đích $D$ \\
+$p$ & $NT$ & Tổng số nhánh độc lập ứng viên ở chặng 1 ($p=TN$) \\
+$\beta, k, r$ & $\beta, k, r$ & Số bit thông tin, chiều dài khối (CU), tốc độ mã hóa hiệu dụng $r=2\beta/k$ \\
+$P_0, P_S, P_{R_b}$ & $P_0, P_S, P_{R_b}$ & Tổng công suất phát, công suất nguồn, công suất relay được chọn \\
+$\phi, \bar\gamma$ & $\phi, \bar\gamma$ & Tỷ lệ công suất nguồn $\phi=P_S/P_0$; SNR phát tổng $\bar\gamma=P_0/\sigma^2$ \\
+$D, d_1, d_2, s$ & $D, d_1, d_2, d_1/D$ & Tổng khoảng cách $D=d_1+d_2$, khoảng cách hai chặng, tỷ số vị trí $s=d_1/D$ \\
+$\eta, \Omega_i$ & $\eta, \Omega_{SR}, \Omega_{R_bD}$ & Hệ số suy hao đường truyền; độ lợi công suất kênh trung bình chặng $i$ \\
+$\mu_1, \mu_2$ & $\bar\gamma_{SR}, \bar\gamma_{R_bD}$ & SNR trung bình trên mỗi nhánh độc lập của chặng 1 và chặng 2 \\
+$X_1, X_2$ & $\gamma_{SR_b}, \gamma_{R_bD}$ & SNR tức thời đầu ra TAS/PRS (chặng 1) và MRC/SC (chặng 2) \\
+$q(x), V(x)$ & $Q(\cdot), V(\gamma)$ & Xác suất lỗi khối có điều kiện và độ phân tán kênh (channel dispersion) \\
+$\theta, v, w$ & $\theta, v, (v\sqrt{k})^{-1}$ & Ngưỡng SNR $\theta=2^r-1$, hệ số dốc $v$, độ rộng tuyến tính hóa $w$ \\
+$\rho_-, \rho_+$ & $\rho_L, \rho_H$ & Cận dưới và cận trên của vùng tuyến tính hóa hàm $Q$ ($\theta\pm w/2$) \\
+$\epsilon_1, \epsilon_2$ & $\bar\varepsilon_{SR_b}, \bar\varepsilon_{R_bD}$ & BLER trung bình chặng 1 và chặng 2 \\
+$\tau, g, \alpha$ & $\tau, \delta, \alpha$ & Độ trễ đầu cuối (CU), thông lượng hữu ích Goodput (bit/CU), hệ số trễ giải mã \\
+$\Theta$ & $\Theta$ & Bậc phân tập ở vùng SNR cao ($\min(TN,M)$) \\
+$\rho$ & --- & Hệ số tương quan công suất CSI chặng 1 trong Mở rộng 2 ($\rho\in[0,1]$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ========================== NỘI DUNG CHÍNH (TRANG Ả RẬP) ==========================
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{uthreport}
+
+\input{chapters/ch1_gioithieu}
+\input{chapters/ch2_coso_mohinh}
+\input{chapters/ch3_chungminh}
+\input{chapters/ch4_mophong}
+\input{chapters/ch5_ketqua}
+\input{chapters/ch6_ketluan}
+\input{chapters/references}
+
+\appendix
+\input{chapters/appendix}
+
+\end{document}

@@ -71,9 +71,10 @@ class Link:
             mu_1 = phi * gamma_bar * (D * s)^(-eta),
             mu_2 = (1 - phi) * gamma_bar * (D * (1 - s))^(-eta).
         """
-        total = 10.0 ** (snr_db / 10.0)
-        d1 = self.distance * self.location
-        d2 = self.distance * (1.0 - self.location)
+        total = 10.0 ** (snr_db / 10.0)          # đổi dB -> tuyến tính: gamma_bar = 10^(dB/10)
+        d1 = self.distance * self.location       # khoảng cách S -> R
+        d2 = self.distance * (1.0 - self.location)  # khoảng cách R -> D
+        # pathloss = 0 cho d^0 = 1 -> độ lợi trung bình đơn vị (quy ước tái lập Fig. 2-7)
         return (
             total * self.power / d1**self.pathloss,
             total * (1.0 - self.power) / d2**self.pathloss,
@@ -107,14 +108,17 @@ def cdf_first_hop(x, mu1: float, order: int, rho: float = 1.0):
     """
     x_arr = np.asarray(x, dtype=float)
     if rho >= 1.0:
+        # CSI hoàn hảo: CDF của cực đại p biến mũ i.i.d. = tích p CDF giống nhau
         return (-np.expm1(-x_arr / mu1)) ** order
     if not (0.0 <= rho < 1.0):
         raise ValueError(f"Hệ số tương quan rho phải nằm trong [0, 1], nhận {rho}")
+    # CSI lỗi thời: cộng dồn p số hạng mũ với trung bình hiệu dụng mu_{1,n} (Eq. f_cdf_outdated)
     cdf = np.zeros_like(x_arr, dtype=float)
     for n in range(order):
-        weight = ((-1.0) ** n) * comb(order, n + 1)
+        weight = ((-1.0) ** n) * comb(order, n + 1)  # hệ số đan dấu (-1)^n C(p, n+1)
         mu_n = mu1 * (n * (1.0 - rho) + 1.0) / (n + 1.0)
         cdf += weight * (-np.expm1(-x_arr / mu_n))
+    # Kẹp về [0, 1] để loại sai số làm tròn của tổng đan dấu
     return np.clip(cdf, 0.0, 1.0)
 
 
@@ -150,10 +154,12 @@ def normal_error(snr, rate: float, length: int):
     với V(x) = [1 - (1 + x)^(-2)] / (ln 2)^2 là độ phân tán kênh (channel dispersion).
     Viết lại theo log tự nhiên ln(1 + x) giúp rút gọn hệ số ln 2 và ổn định số học.
     """
-    log_snr = np.log1p(snr)
+    log_snr = np.log1p(snr)                       # ln(1 + x), chính xác cả khi x rất nhỏ
     dispersion = -np.expm1(-2.0 * log_snr)  # 1 - (1 + snr)^(-2)
+    # Tại x = 0 phép chia 0/0 sinh cảnh báo; bỏ qua vì ndtr(-score) vẫn cho q = 1 đúng giới hạn
     with np.errstate(divide="ignore", invalid="ignore"):
         score = np.sqrt(length) * (log_snr - rate * np.log(2.0)) / np.sqrt(dispersion)
+    # Q(u) = ndtr(-u): ndtr là CDF chuẩn tắc của SciPy
     return ndtr(-score)
 
 
@@ -165,7 +171,7 @@ def linear_window(rate: float, length: int) -> tuple[float, float, float]:
     w = 1 / (v * sqrt(k)) = sqrt(2 * pi * (2^(2r) - 1) / k),
     rho_L = theta - w / 2,  rho_H = theta + w / 2.
     """
-    center = np.expm1(rate * np.log(2.0))
+    center = np.expm1(rate * np.log(2.0))  # theta = 2^r - 1 (viết qua expm1 để chính xác)
     width = np.sqrt(2.0 * np.pi * np.expm1(2.0 * rate * np.log(2.0)) / length)
     return center - width / 2.0, center + width / 2.0, width
 
@@ -178,10 +184,11 @@ def quadrature(rate: float, length: int, method: str, order: int):
     - method="normal": Tính tích phân chính xác int_0^inf F_i(x) [-q'(x)] dx bằng cách
       đổi biến t = ln(1 + x) trên cửa sổ đối số Q trong [-12, 12] (sai số cắt đuôi <= 2*Q(12)).
     """
-    nodes, weights = roots_legendre(order)
+    nodes, weights = roots_legendre(order)  # nút/trọng số chuẩn trên [-1, 1]
     if method == "linear":
         low, high, width = linear_window(rate, length)
-        low = max(0.0, low)
+        low = max(0.0, low)  # cắt cận dưới về 0 khi k nhỏ làm rho_L < 0
+        # Ánh xạ [-1, 1] -> [low, high]; trọng số đã nhân sẵn hệ số 1/w của Eq. (10)
         return (
             (high + low + (high - low) * nodes) / 2.0,
             weights * (high - low) / (2.0 * width),
@@ -189,31 +196,38 @@ def quadrature(rate: float, length: int, method: str, order: int):
     if method != "normal":
         raise ValueError(f"Phương pháp tích phân không hỗ trợ: {method}")
 
-    threshold = rate * np.log(2.0)
+    threshold = rate * np.log(2.0)  # r ln 2: vị trí q = 1/2 trên trục t = ln(1 + x)
     scale = np.sqrt(length)
 
     def score(t: float) -> float:
+        """Đối số hàm Q theo biến t: xi(t) = sqrt(k) (t - r ln2) / sqrt(1 - e^{-2t})."""
         return scale * (t - threshold) / np.sqrt(-np.expm1(-2.0 * t))
 
     # Tìm khoảng [low, high] của biến t tương ứng đối số hàm Q đi từ -12 đến +12
     low = brentq(lambda t: score(t) + 12.0, np.finfo(float).tiny, threshold)
     high = brentq(lambda t: score(t) - 12.0, threshold, threshold + 12.0 / scale)
-    t = (high + low + (high - low) * nodes) / 2.0
+    t = (high + low + (high - low) * nodes) / 2.0  # nút Gauss-Legendre trên [low, high]
     dispersion = -np.expm1(-2.0 * t)
     # Đạo hàm d(score)/dt nhân mật độ chuẩn để tạo hạt nhân -dq/dt
     derivative = scale * (dispersion - (t - threshold) * np.exp(-2.0 * t)) / dispersion**1.5
     density = np.exp(-0.5 * score(t) ** 2) / np.sqrt(2.0 * np.pi)
+    # Trả về nút theo x = e^t - 1 và trọng số đã gộp hạt nhân -q'(x)dx -> epsilon = sum F(x_j) w_j
     return np.expm1(t), weights * (high - low) / 2.0 * density * derivative
 
 
 def hop_errors(link: Link, snr_db: float, method: str = "normal",
                nodes: int = 128) -> tuple[float, float]:
-    """Tính BLER trung bình từng chặng (eps_1, eps_2) bằng cầu phương Gauss-Legendre."""
+    """Tính BLER trung bình từng chặng (eps_1, eps_2) bằng cầu phương Gauss-Legendre.
+
+    method="normal" cho xấp xỉ chuẩn (Eq. 7), method="linear" cho tuyến tính hóa (Eqs. 11-12).
+    """
+    # Nút/trọng số được cache theo (r, k, method, nodes) nên dùng lại cho mọi SNR
     x, weights = quadrature(link.rate, link.blocklength, method, nodes)
     first, second = cdfs(
         x, link.means(snr_db), link.order, link.branches,
         rho=link.rho, receiver=link.receiver,
     )
+    # epsilon_i = sum_j F_i(x_j) * w_j (tích vô hướng)
     return float(first @ weights), float(second @ weights)
 
 
@@ -260,6 +274,7 @@ def asymptotic(link: Link, snr_db: float, method: str = "integral") -> float:
     """
     mu1, mu2 = link.means(snr_db)
     p, m = link.order, link.branches
+    # MRC có hệ số 1/M! trong F_2(x) ~ (x/mu_2)^M / M!; SC không có (F_2 ~ (x/mu_2)^M)
     hop2_scale = 1.0 / factorial(m) if link.receiver == "mrc" else 1.0
 
     # Hệ số bậc 1 khi CSI lỗi thời rho < 1: c_out = sum_{n=0}^{p-1} (-1)^n C(p, n+1) * (n+1)/(n*(1-rho)+1)
@@ -271,6 +286,7 @@ def asymptotic(link: Link, snr_db: float, method: str = "integral") -> float:
 
     if method == "midpoint":
         theta = np.expm1(link.rate * np.log(2.0))
+        # Chặng 1: bậc p nếu CSI hoàn hảo, chỉ còn bậc 1 nếu CSI lỗi thời
         term1 = c_out * (theta / mu1) if link.rho < 1.0 else (theta / mu1) ** p
         term2 = hop2_scale * (theta / mu2) ** m
         return float(term1 + term2)
@@ -278,6 +294,7 @@ def asymptotic(link: Link, snr_db: float, method: str = "integral") -> float:
     if method != "integral":
         raise ValueError(f"Phương pháp tiệm cận không hỗ trợ: {method}")
 
+    # 32 nút đủ chính xác vì hàm dưới dấu tích phân chỉ là đa thức bậc p hoặc M trên đoạn hẹp
     x, weights = quadrature(link.rate, link.blocklength, "linear", 32)
     term1_vec = c_out * (x / mu1) if link.rho < 1.0 else (x / mu1) ** p
     term2_vec = hop2_scale * (x / mu2) ** m
@@ -313,12 +330,13 @@ def newton_raphson_power(link: Link, snr_db: float, tol: float = 1e-13,
     # Khởi tạo an toàn trong (0, 1) và lặp Newton-Raphson với bước giảm chấn nếu vượt biên
     phi = 0.5
     for it in range(1, max_iter + 1):
-        f_val = phi + z1 * phi**exp_ratio - 1.0
+        f_val = phi + z1 * phi**exp_ratio - 1.0      # g(phi)
         if abs(f_val) < tol:
             return float(phi), it
-        df_val = 1.0 + z1 * exp_ratio * phi ** (exp_ratio - 1.0)
-        step = f_val / df_val
+        df_val = 1.0 + z1 * exp_ratio * phi ** (exp_ratio - 1.0)  # g'(phi) > 0
+        step = f_val / df_val                         # bước Newton: g / g'
         cand = phi - step
+        # Giảm chấn: chia đôi bước cho tới khi điểm mới còn nằm trong (0, 1)
         while not (0.0 < cand < 1.0):
             step *= 0.5
             cand = phi - step
@@ -348,11 +366,13 @@ def newton_raphson_location(link: Link, snr_db: float, tol: float = 1e-13,
         ) ** (1.0 / (m * eta - 1.0))
         return float(1.0 / (1.0 + z2)), 0
 
+    # c1, c2: hệ số của hai số hạng trong J(s) = c1 s^{p eta} + c2 (1-s)^{M eta}
     c1 = (theta * link.distance**eta / (total * link.power)) ** p
     c2 = (theta * link.distance**eta / (total * (1.0 - link.power))) ** m / factorial(m)
     z2 = (p * c1 / (m * c2)) ** (1.0 / (m * eta - 1.0))
     exp_ratio = (p * eta - 1.0) / (m * eta - 1.0)
 
+    # Vòng lặp Newton-Raphson giống hệt Thuật toán 1, chỉ khác hệ số (Z_2, kappa)
     s = 0.5
     for it in range(1, max_iter + 1):
         f_val = s + z2 * s**exp_ratio - 1.0
@@ -397,6 +417,7 @@ def newton_raphson_joint(link: Link, snr_db: float, tol: float = 1e-13,
     z3 = (p * c1 / (m * c2)) ** (1.0 / ((eta - 1.0) * m - 1.0))
     exp_ratio = ((eta - 1.0) * p - 1.0) / ((eta - 1.0) * m - 1.0)
 
+    # Cùng dạng u + Z u^kappa - 1 = 0 nên dùng lại đúng vòng lặp Newton-Raphson có giảm chấn
     s = 0.5
     for it in range(1, max_iter + 1):
         f_val = s + z3 * s**exp_ratio - 1.0
@@ -444,13 +465,14 @@ def monte_carlo(link: Link, snr_db: float, samples: int, seed: int,
       3. Phép thử Bernoulli theo xấp xỉ chuẩn q(X_i) (Eq. (7)) rồi ghép theo SDF/FDF.
       4. Nếu min_errors > 0, tiếp tục tăng mẫu cho đến khi đạt min_errors hoặc max_samples.
     """
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(seed)  # bộ sinh số ngẫu nhiên PCG64 riêng cho điểm này
     mean1, mean2 = link.means(snr_db)
+    # Trần số gói: bằng `samples` nếu không thích nghi, hoặc tới `max_samples` nếu thích nghi
     target_max = max(samples, max_samples) if max_samples is not None else samples
-    errors = 0
-    first_errors = 0
+    errors = 0         # số gói lỗi đầu cuối
+    first_errors = 0   # số gói lỗi ở chặng 1 (dùng tính độ trễ SDF)
     total_samples = 0
-    batch_size = 50_000
+    batch_size = 50_000  # xử lý theo lô để vector hóa NumPy mà vẫn ít tốn RAM
 
     while total_samples < target_max:
         # Chạy đủ 'samples' tối thiểu; sau đó dừng sớm ngay khi đạt đủ 'min_errors'
@@ -460,35 +482,43 @@ def monte_carlo(link: Link, snr_db: float, samples: int, seed: int,
 
         # Sinh SNR tức thời chặng 1 (có hỗ trợ CSI lỗi thời rho < 1)
         if link.rho >= 1.0:
+            # p = T*N độ lợi kênh × SNR trung bình ~ Exp(mu_1); TAS+PRS chọn nhánh lớn nhất
             first = rng.exponential(mean1, (size, link.order)).max(axis=1)
         else:
+            # Mỗi thành phần thực/ảo có phương sai mu_1/2 -> |h|^2 có trung bình mu_1
             sigma_c = np.sqrt(mean1 / 2.0)
+            # h_hat: kênh ước lượng (lỗi thời) tại thời điểm chọn relay
             h_hat = (
                 rng.normal(0.0, sigma_c, (size, link.order))
                 + 1j * rng.normal(0.0, sigma_c, (size, link.order))
             )
+            # Chọn cặp (anten, relay) theo kênh ước lượng, KHÔNG theo kênh thật
             best_idx = np.argmax(h_hat.real**2 + h_hat.imag**2, axis=1)
             h_best = h_hat[np.arange(size), best_idx]
+            # Kênh thật lúc phát = phần tương quan sqrt(rho) h_hat + phần mới độc lập sqrt(1-rho) e
             innov = rng.normal(0.0, sigma_c, size) + 1j * rng.normal(0.0, sigma_c, size)
             h_act = np.sqrt(link.rho) * h_best + np.sqrt(1.0 - link.rho) * innov
-            first = h_act.real**2 + h_act.imag**2
+            first = h_act.real**2 + h_act.imag**2  # SNR tức thời thực tế của chặng 1
 
         # Sinh SNR tức thời chặng 2 (MRC lấy tổng, SC lấy cực đại)
         hop2_draws = rng.exponential(mean2, (size, link.branches))
         second = hop2_draws.sum(axis=1) if link.receiver == "mrc" else hop2_draws.max(axis=1)
 
-        # Gieo biến cố lỗi chặng theo xác suất điều kiện q(X_i) và ghép đầu cuối
+        # Gieo biến cố lỗi chặng theo xác suất điều kiện q(X_i) và ghép đầu cuối:
+        # gói lỗi nếu số ngẫu nhiên U ~ U(0,1) nhỏ hơn q(SNR tức thời) (phép thử Bernoulli)
         fail1 = rng.random(size) < normal_error(first, link.rate, link.blocklength)
         fail2 = rng.random(size) < normal_error(second, link.rate, link.blocklength)
         first_errors += int(np.count_nonzero(fail1))
+        # FDF (XOR): lỗi khi đúng 1 chặng lỗi | SDF: lỗi nếu chặng 1 lỗi HOẶC chặng 2 lỗi
         failures = np.logical_xor(fail1, fail2) if protocol == "fdf" else (fail1 | fail2)
         errors += int(np.count_nonzero(failures))
         total_samples += size
 
     # Ước lượng BLER và khoảng tin cậy Wilson 95% (chính xác ngay cả khi số lỗi nhỏ)
     estimate = errors / total_samples
-    z = 1.959963984540054
+    z = 1.959963984540054  # phân vị 97.5% của phân bố chuẩn tắc
     correction = z**2 / total_samples
+    # Tâm và nửa độ rộng khoảng Wilson (Eq. f_wilson trong báo cáo)
     mid = (estimate + correction / 2.0) / (1.0 + correction)
     half = (
         z

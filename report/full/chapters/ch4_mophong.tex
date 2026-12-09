@@ -1,0 +1,122 @@
+\chapter{THIẾT KẾ MÔ PHỎNG MONTE CARLO VÀ KIẾN TRÚC MÃ NGUỒN}
+
+\section{Lưu đồ thuật toán mô phỏng Monte Carlo thích nghi}
+
+Mô phỏng Monte Carlo trong đồ án được triển khai ở \textbf{mức gói có điều kiện theo kênh fading} (\textit{fading-level / semi-analytical Monte Carlo}), hoàn toàn tương đồng với phương pháp kiểm chứng trong \cite{linh}. Thay vì mô phỏng từng ký hiệu của một bộ mã kênh cụ thể (như LDPC hay Polar), bộ mô phỏng sinh trực tiếp hàng triệu hiện thực độc lập của các kênh fading Rayleigh trên cả hai chặng, thực hiện chính xác các phép toán lựa chọn/kết hợp (TAS/PRS hoặc CSI lỗi thời ở chặng 1; MRC hoặc SC ở chặng 2), sau đó gieo biến cố lỗi từng chặng bằng phép thử Bernoulli với xác suất điều kiện $q(X_i)$ từ \eqref{eq:f_qcond} và ghép lỗi theo đúng giao thức SDF hoặc FDF.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\footnotesize,
+    >=Latex,
+    box/.style={draw=black!80,rounded corners=2.5pt,fill=blue!4,minimum width=62mm,minimum height=9.5mm,align=center,inner sep=4pt,thick},
+    dec/.style={diamond,draw=teal!80!black,fill=teal!8,aspect=2.8,align=center,inner sep=2pt,thick},
+    io/.style={draw=orange!80!black,rounded corners=5pt,fill=orange!8,minimum width=58mm,minimum height=8.5mm,align=center,inner sep=4pt,thick},
+    arr/.style={->,thick,black!80}
+  ]
+  \node[io] (start) {\textbf{1. Khởi tạo tham số \texttt{Link} \& Seed xác định}\\$(T,N,M,\beta,k,D,s,\phi,\eta,\rho,\text{bộ thu})$, $\bar\gamma$, \texttt{seed} từ \texttt{20261204}};
+  \node[box,below=5.5mm of start] (batch) {\textbf{2. Sinh lô hiện thực kênh (batch $B = 50\,000$ gói)}\\Tính SNR trung bình $\mu_1,\mu_2$ từ \eqref{eq:f_means}};
+  \node[box,below=5.5mm of batch,fill=teal!5] (hop1) {\textbf{3. Mô phỏng chặng 1 (TAS/PRS):}\\$\rho=1$: $X_1=\max_{p}\mathrm{Exp}(\mu_1)$ \quad|\quad $\rho<1$: $\hat h\sim\mathcal{CN}(0,\mu_1)\to h=\sqrt{\rho}\hat h_{b^*}+\sqrt{1-\rho}\,e$};
+  \node[box,below=5.5mm of hop1,fill=teal!5] (hop2) {\textbf{4. Mô phỏng chặng 2 (Đích $D$):}\\MRC: $X_2=\sum_{m=1}^M\mathrm{Exp}(\mu_2)$ \quad|\quad SC: $X_2=\max_{m=1}^M\mathrm{Exp}(\mu_2)$};
+  \node[box,below=5.5mm of hop2] (err) {\textbf{5. Gieo biến cố lỗi chặng \& ghép đầu cuối}\\$U_1,U_2\sim\mathcal{U}(0,1)$;\; $E_i=\mathbb{I}\{U_i < q(X_i)\}$ theo \eqref{eq:f_qcond}\\SDF: $E_1\lor E_2$ \quad|\quad FDF (XOR): $E_1\oplus E_2$};
+  \node[dec,below=6mm of err] (stop) {Đủ $N_{\text{mẫu}}\ge 10^6$ và\\(không thích nghi, hoặc $N_{\text{lỗi}}\ge 40$,\\hoặc $N_{\text{mẫu}}\ge 10^7$)?};
+  \node[io,below=6.5mm of stop] (out) {\textbf{6. Xuất thống kê \& khoảng tin cậy Wilson 95\%}\\Lưu \texttt{mc\_trials}, \texttt{mc\_errors}, \texttt{mc\_bler}, \texttt{[mc\_low95, mc\_high95]} vào CSV};
+
+  \draw[arr] (start) -- (batch);
+  \draw[arr] (batch) -- (hop1);
+  \draw[arr] (hop1) -- (hop2);
+  \draw[arr] (hop2) -- (err);
+  \draw[arr] (err) -- (stop);
+  \draw[arr] (stop) -- node[right=2pt,font=\scriptsize\bfseries]{Có} (out);
+  \draw[arr] (stop.west) -- ++(-18mm,0) |- node[pos=0.25,left=2pt,font=\scriptsize\bfseries]{Chưa (lô tiếp)} (batch.west);
+\end{tikzpicture}%
+}
+\caption{Lưu đồ bộ mô phỏng Monte Carlo mức gói có dừng thích nghi trong \texttt{src/urllc.py}.}
+\label{fig:f_flowchart}
+\end{figure}
+
+Hình~\ref{fig:f_flowchart} mô tả chi tiết sáu bước hoạt động của bộ mô phỏng. Việc xử lý theo lô (vectorized batch $B=50\,000$ gói) bằng \texttt{NumPy} giúp tận dụng tối đa tập lệnh SIMD của CPU trong khi vẫn giữ dung lượng RAM sử dụng thấp (dưới 50~MB ngay cả khi chạy tới $10^7$ gói).
+
+\section{Cơ chế dừng thích nghi và khoảng tin cậy Wilson 95\%}
+
+Khi mô phỏng ở vùng BLER rất nhỏ cỡ $10^{-6}\text{--}10^{-5}$ (chẳng hạn Hình~\ref{fig:f_fig5} tại $k=600$~CU hay Hình~\ref{fig:f_fig8} tại $28$~dB), nếu chỉ cố định $N_{\text{mẫu}}=10^6$ gói thì số lỗi quan sát kỳ vọng chỉ khoảng $2\text{--}5$ gói, khiến sai số tương đối của ước lượng Monte Carlo có thể lên tới $50\text{--}70\%$ và làm điểm mô phỏng lệch rõ khỏi đường cong giải tích. Để khắc phục, bộ mô phỏng tích hợp cơ chế \textbf{dừng thích nghi} (\textit{adaptive stopping}):
+\begin{itemize}
+  \item Tại mọi điểm kiểm chứng, hệ thống luôn chạy tối thiểu $10^6$ gói cơ sở.
+  \item Với các điểm nằm trong vùng đuôi $2\times 10^{-6}\le\epsilon_{\text{lt}}\le 10^{-4}$, vòng lặp tự động bổ sung từng lô $50\,000$ gói cho đến khi ghi nhận tối thiểu \textbf{40 gói lỗi} hoặc chạm trần $10^7$ gói.
+\end{itemize}
+
+Để đánh giá chặt chẽ mức độ phù hợp giữa ước lượng Monte Carlo $\hat p = N_{\text{lỗi}}/N_{\text{mẫu}}$ và giá trị giải tích $p$, báo cáo sử dụng \textbf{khoảng tin cậy Wilson 95\%} (ổn định hơn nhiều so với khoảng Wald truyền thống khi $\hat p$ gần $0$ hoặc $N_{\text{lỗi}}=0$). Với $z=1.959964$ (phân vị $97.5\%$ của phân bố chuẩn tắc) và $c = z^2/N_{\text{mẫu}}$:
+\begin{equation}
+  p_{\mathrm{low}},\,p_{\mathrm{high}}
+  = \frac{\hat p + c/2 \mp z\sqrt{\hat p(1-\hat p)/N_{\text{mẫu}} + c/(4N_{\text{mẫu}})}}{1 + c}.
+  \label{eq:f_wilson}
+\end{equation}
+Khi $N_{\text{mẫu}}=10^6$ và $N_{\text{lỗi}}=0$, cận trên Wilson 95\% xấp xỉ $3.84\times 10^{-6}$; các điểm 0 lỗi vẫn được lưu nguyên vẹn trong tệp CSV và chỉ ẩn ký hiệu trên trục tọa độ logarit.
+
+\section{Thuật toán lặp Newton--Raphson thống nhất}
+
+Như đã chứng minh ở Chương~3, cả ba bài toán tối ưu phân bổ công suất PA \eqref{eq:f_pa_eq}, tối ưu vị trí relay RL \eqref{eq:f_rl_eq} và tối ưu đồng thời Joint PA--RL \eqref{eq:f_joint_eq} đều có chung cấu trúc phương trình phi tuyến đơn điệu tăng chặt trên $(0,1)$:
+\begin{equation}
+  f(u) = u + Z\,u^\kappa - 1 = 0, \qquad f'(u) = 1 + Z\kappa\,u^{\kappa-1} > 0,
+\end{equation}
+trong đó cặp hệ số $(Z,\kappa)$ phụ thuộc vào từng chiến lược như liệt kê ở Bảng~\ref{tab:f_newton_map}.
+
+\begin{table}[!htbp]
+\caption{Ánh xạ hệ số $(Z,\kappa)$ và nghiệm đóng khi $p=TN=M$ cho Thuật toán Newton--Raphson thống nhất}
+\label{tab:f_newton_map}
+\centering\small
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\textbf{Chiến lược} & \textbf{Biến $u$} & \textbf{Số mũ $\kappa$} & \textbf{Trường hợp đặc biệt $p=M$} \\
+\midrule
+PA (Algorithm 1 \cite{linh}) & $\phi = P_S/P_0$ & $\dfrac{p+1}{M+1}$ & Nghiệm đóng \eqref{eq:f_pa_closed} (0 bước lặp) \\[8pt]
+RL (Algorithm 2 \cite{linh}) & $s = d_1/D$ & $\dfrac{p\eta-1}{M\eta-1}$ & Nghiệm đóng \eqref{eq:f_rl_closed} (0 bước lặp) \\[8pt]
+Joint PA--RL (Mở rộng 1) & $\phi^*=s^*$ & $\dfrac{(\eta-1)p-1}{(\eta-1)M-1}$ & Nghiệm đóng \eqref{eq:f_joint_closed} (0 bước lặp) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trong cài đặt Python, khởi tạo $u^{(0)}=0.5$ và thực hiện bước cập nhật $u^{(t+1)}=u^{(t)}-f(u^{(t)})/f'(u^{(t)})$ với sai số dừng $\varepsilon=10^{-13}$. Để bảo đảm an toàn số học khi $u^{(t)}-\Delta$ vô tình vượt ra ngoài khoảng mở $(0,1)$, thuật toán bổ sung cơ chế \textbf{giảm chấn bước} (chia đôi $\Delta$ cho đến khi điểm thử nằm trong $(0,1)$). Trên thực tế, với cấu hình bất đối xứng $(2,3,4)$, phương pháp chỉ cần \textbf{4--5 bước lặp} là hội tụ tới $10^{-13}$, nhanh gấp $9\text{--}11$ lần so với phương pháp chia đôi (cần $\lceil\log_2(10^{13})\rceil = 44$ bước).
+
+\section{Kiến trúc mã nguồn Python và kỹ thuật ổn định số học}
+
+Mã nguồn đặt trong thư mục \texttt{src/} gồm ba mô-đun độc lập, mỗi hàm đều có docstring và chú thích tiếng Việt gắn trực tiếp với số phương trình trong bài báo \cite{linh} (Bảng~\ref{tab:f_code_map}):
+
+\begin{table}[!htbp]
+\caption{Ánh xạ giữa các hàm chính trong bộ mã nguồn Python và công thức toán học}
+\label{tab:f_code_map}
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{0.31\textwidth} >{\raggedright\arraybackslash}p{0.44\textwidth}@{}}
+\toprule
+\textbf{Tệp nguồn} & \textbf{Hàm / Lớp} & \textbf{Chức năng và phương trình tương ứng} \\
+\midrule
+\texttt{src/urllc.py} & \texttt{Link} & Lưu tham số hệ thống, tính $r=2\beta/k$, $(\mu_1,\mu_2)$ \eqref{eq:f_means} \\
+\texttt{src/urllc.py} & \texttt{cdf\_first\_hop} & Tính $F_1(x)$ \eqref{eq:f_cdf1_compact} và $F_1^{\mathrm{out}}(x;\rho)$ \eqref{eq:f_cdf_outdated} \\
+\texttt{src/urllc.py} & \texttt{cdf\_second\_hop} & Tính $F_2^{\mathrm{MRC}}(x)$ \eqref{eq:f_cdf2} và $F_2^{\mathrm{SC}}(x)$ \eqref{eq:f_cdf_sc} \\
+\texttt{src/urllc.py} & \texttt{normal\_error} & Tính $q(x)$ Polyanskiy \eqref{eq:f_qcond} bằng \texttt{ndtr} \\
+\texttt{src/urllc.py} & \texttt{quadrature}, \texttt{hop\_errors} & Cầu phương Gauss--Legendre 128 nút cho \eqref{eq:f_normalcdf} và \eqref{eq:f_linear} \\
+\texttt{src/urllc.py} & \texttt{hop\_errors\_closed\_form} & Công thức đóng Eqs.~(11)--(12) \eqref{eq:f_closed1}--\eqref{eq:f_closed2} \\
+\texttt{src/urllc.py} & \texttt{asymptotic} & Hai phép tiệm cận \eqref{eq:f_asym1}, \eqref{eq:f_asym2} (kèm SC và CSI lỗi thời) \\
+\texttt{src/urllc.py} & \texttt{newton\_raphson\_*} & Giải PA \eqref{eq:f_pa_eq}, RL \eqref{eq:f_rl_eq}, Joint PA--RL \eqref{eq:f_joint_eq} \\
+\texttt{src/urllc.py} & \texttt{monte\_carlo} & Mô phỏng gói vectorized + dừng thích nghi + Wilson 95\% \\
+\texttt{src/experiments.py} & \texttt{benchmark}, \texttt{optimization}, \texttt{extensions} & Chạy toàn bộ 11 kịch bản, xuất 16 tệp CSV và 11 hình PDF \\
+\texttt{src/verify.py} & \texttt{check\_model}, \texttt{check\_extensions\_math}, \texttt{check\_optimization}, \texttt{check\_outputs} & Bộ kiểm thử tự động xác thực toán học và dữ liệu xuất \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ba kỹ thuật ổn định số học quan trọng được áp dụng xuyên suốt mã nguồn:
+\begin{enumerate}
+  \item \textbf{Dùng \texttt{-np.expm1(-x/mu)} thay cho \texttt{1 - np.exp(-x/mu)}:} Khi $x/\mu\approx 10^{-8}$, phép trừ $1 - e^{-x/\mu}$ mất khoảng 8 chữ số có nghĩa trên \texttt{float64}; hàm \texttt{expm1} giữ trọn vẹn 16 chữ số chính xác ở mọi bậc SNR.
+  \item \textbf{Dùng \texttt{scipy.special.gammainc} và \texttt{ndtr}:} Tính trực tiếp hàm Gamma không đầy đủ chuẩn hóa $P(M,x/\mu_2)$ (tránh tràn số giai thừa khi $M$ lớn) và hàm phân bố chuẩn tích lũy cho $Q(u)=\mathrm{ndtr}(-u)$.
+  \item \textbf{Kiểm chứng chéo độc lập trong \texttt{src/verify.py}:}
+  \begin{itemize}
+    \item Đối chiếu \texttt{hop\_errors} (cầu phương từng phần) với \texttt{direct\_density\_average} (tích phân trực tiếp theo PDF bằng \texttt{scipy.integrate.quad}): khớp đến sai số tương đối $10^{-8}$ và tuyệt đối $10^{-20}$.
+    \item Đối chiếu \texttt{hop\_errors\_closed\_form} (Eqs.~(11)--(12)) với cầu phương tuyến tính hóa của \texttt{hop\_errors}: khớp đến $10^{-12}$.
+    \item Kiểm chứng bất biến dịch 30~dB khi tăng $D$ từ $1$ lên $10$ ($\eta=3$): khớp đến $10^{-13}$.
+    \item Kiểm chứng nghiệm Newton--Raphson PA, RL, Joint với tối ưu một biến bị chặn \texttt{minimize\_scalar} và lưới 2D trên $(0.05,0.95)^2$: khớp toàn cục.
+    \item Kiểm chứng toàn bộ 11 tệp PDF/CSV và thống kê bao phủ Wilson 95\% đạt \textbf{228/239 điểm (95.4\%)}.
+  \end{itemize}
+\end{enumerate}

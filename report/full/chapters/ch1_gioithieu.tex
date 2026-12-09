@@ -1,0 +1,62 @@
+\chapter{GIỚI THIỆU}
+
+\section{Bối cảnh và động lực nghiên cứu}
+
+Sự phát triển của mạng thông tin di động thế hệ thứ năm (5G) và lộ trình tiến tới 6G đặt ra những yêu cầu khắt khe vượt xa các hệ thống thông tin truyền thống vốn chỉ tập trung vào tốc độ dữ liệu đỉnh. Bên cạnh dịch vụ băng rộng di động tăng cường (eMBB) và kết nối máy diện rộng (mMTC), trụ cột \textbf{truyền thông siêu tin cậy và độ trễ thấp (URLLC)} giữ vai trò nền tảng cho tự động hóa nhà máy thông minh, điều khiển cánh tay robot thời gian thực, lưới điện thông minh, y tế từ xa và giao thông tự hành \cite{popovski,lopez}. Các ứng dụng này đòi hỏi đồng thời hai ràng buộc nghiêm ngặt: xác suất lỗi gói phải nhỏ hơn $10^{-5}$ (tương ứng độ tin cậy trên $99.999\%$) và tổng độ trễ truyền dẫn đầu cuối chỉ nằm trong khoảng $1\text{--}10$~ms \cite{popovski}.
+
+Để nén độ trễ xuống ngưỡng mili-giây, kích thước mỗi gói tin trong URLLC phải được rút ngắn xuống chỉ còn vài trăm lần sử dụng kênh (CU --- \textit{channel use}), đưa bài toán vào miền \textbf{truyền thông gói tin ngắn (SPC)} có độ dài khối hữu hạn. Khi chiều dài khối $k$ hữu hạn, giả thiết $k\to\infty$ của định lý dung lượng Shannon không còn hợp lệ: ngay cả khi tốc độ mã nhỏ hơn dung lượng kênh tức thời, xác suất giải mã lỗi vẫn đáng kể và không thể bỏ qua. Công trình đột phá của Polyanskiy, Poor và Verdú \cite{polyanskiy} đã thiết lập công thức xấp xỉ chuẩn cho tốc độ mã hóa tối đa ở độ dài khối hữu hạn dựa trên \textit{độ phân tán kênh} ($V(\gamma)$), và sau đó Yang \textit{và cộng sự} \cite{yang} mở rộng khung lý thuyết này sang các kênh fading đa anten giả tĩnh.
+
+Song song với bài toán gói ngắn, môi trường truyền dẫn công nghiệp và đô thị thường chịu suy hao đường truyền lớn và che khuất mạnh, làm gián đoạn liên kết trực tiếp giữa trạm gốc nguồn và thiết bị đích. \textbf{Truyền thông chuyển tiếp hợp tác} sử dụng các nút trung gian là giải pháp kinh tế và hiệu quả giúp mở rộng vùng phủ, tiết kiệm công suất phát và gia tăng bậc phân tập không gian \cite{gu,makki2019}. Tuy nhiên, khi đưa chuyển tiếp vào URLLC, việc thêm chặng trung gian vừa làm tăng cơ hội cải thiện độ tin cậy, vừa kéo theo độ trễ truyền và giải mã tăng gấp đôi, đòi hỏi phân tích đồng thời cả BLER, độ trễ, thông lượng và tối ưu tài nguyên công suất/vị trí \cite{tu2022,bao2019}.
+
+\section{Bài báo khoa học được chọn tái lập}
+
+Đồ án cá nhân này chọn tái lập, chứng minh lại từng bước và phát triển mở rộng công trình tạp chí quốc tế uy tín thuộc danh mục SCIE/SCI của nhóm tác giả Việt Nam:
+\begin{itemize}
+  \item \textbf{Tên bài báo:} \textit{Dual-hop Relaying Networks for Short-Packet URLLCs: Performance Analysis and Optimization}.
+  \item \textbf{Tác giả:} Nguyễn Thị Yến Linh, Ngô Hoàng Tú, Phạm Ngọc Sơn và Võ Nguyễn Quốc Bảo.
+  \item \textbf{Tạp chí:} \textit{Journal of Communications and Networks (JCN)}, vol. 24, no. 4, pp. 408--418, tháng 8/2022.
+  \item \textbf{DOI:} \texttt{10.23919/JCN.2022.000020} \cite{linh}.
+\end{itemize}
+
+Bài báo \cite{linh} nghiên cứu mô hình mạng chuyển tiếp hai chặng giải mã--chuyển tiếp (DF) bán song công trong chế độ gói tin ngắn trên kênh fading Rayleigh giả tĩnh, tích hợp đồng thời ba kỹ thuật phân tập ở ba nút mạng: \textbf{lựa chọn anten phát (TAS)} tại nguồn có $T$ anten, \textbf{lựa chọn nút chuyển tiếp từng phần (PRS)} trong cụm $N$ relay đơn anten, và \textbf{kết hợp tỷ số cực đại (MRC)} tại đích có $M$ anten. Bài báo dẫn xuất biểu thức dạng đóng xấp xỉ cho BLER đầu cuối của hai giao thức SDF và FDF, hai phép tiệm cận ở vùng SNR cao để xác định bậc phân tập, công thức độ trễ và thông lượng, cùng hai bài toán tối ưu phân bổ công suất (PA) và vị trí relay (RL) bằng lặp Newton--Raphson.
+
+\section{Mục tiêu, yêu cầu và phương pháp thực hiện}
+
+Bám sát đầy đủ ba đầu mục yêu cầu của học phần Mô phỏng Hệ thống Truyền thông (Mã HP: \texttt{012012500803}):
+\begin{enumerate}
+  \item \textbf{Báo cáo chi tiết (tài liệu này):} Trình bày đầy đủ cơ sở lý thuyết các kỹ thuật trong bài báo, xây dựng mô hình hệ thống, chứng minh toán học chi tiết qua từng bước đại số không lược bỏ, trình bày kiến trúc mô phỏng Monte Carlo, tái lập toàn bộ tám đồ thị kết quả (Fig.~2--9 của \cite{linh}) và phát triển các khía cạnh mở rộng chưa được đề cập trong bài gốc.
+  \item \textbf{Bài báo tóm tắt chuẩn IEEE LaTeX (\texttt{report/ieee/paper.pdf}):} Cô đọng toàn bộ kết quả lý thuyết, chứng minh cốt lõi, tái lập và ba mở rộng theo đúng định dạng hai cột \texttt{IEEEtran} trong đúng \textbf{11 trang} (nằm giữa khung yêu cầu 10--12 trang).
+  \item \textbf{Bộ mã nguồn mô phỏng (\texttt{src/}):} Viết hoàn toàn độc lập bằng Python~3.11 kèm chú thích tiếng Việt chi tiết theo từng phương trình, có hạt giống ngẫu nhiên cố định (\texttt{seed = 20261204}), xuất toàn bộ bảng dữ liệu CSV và đồ thị vector PDF, đi kèm bộ kiểm thử tự động \texttt{src/verify.py}.
+\end{enumerate}
+
+\section{Công cụ thực hiện}
+
+Toàn bộ thí nghiệm, kiểm thử và biên soạn báo cáo được triển khai bằng hệ sinh thái mã nguồn mở có khả năng tái lập hoàn toàn:
+\begin{itemize}
+  \item \textbf{Ngôn ngữ mô phỏng:} Python~3.11.9 với \texttt{NumPy 2.3.3} (vector hóa mô phỏng Monte Carlo theo lô $50\,000$ gói), \texttt{SciPy 1.16.1} (hàm phân bố chuẩn \texttt{ndtr}, hàm Gamma không đầy đủ chuẩn hóa \texttt{gammainc}, cầu phương Gauss--Legendre \texttt{roots\_legendre}, tìm nghiệm \texttt{brentq}, tích phân mật độ thích nghi \texttt{quad}), và \texttt{Matplotlib 3.10.6} (xuất đồ thị vector PDF chuẩn phông Times New Roman tiếng Việt).
+  \item \textbf{Soạn thảo học thuật:} MiKTeX~25.12 (\texttt{XeLaTeX}) với phông Times New Roman Unicode, vẽ sơ đồ hệ thống và lưu đồ mô phỏng trực tiếp bằng \texttt{TikZ}.
+  \item \textbf{Quản lý phiên bản:} Git và GitHub lưu trữ công khai tại:\\
+  \url{https://github.com/ThanhTu149/dual-hop-urllc-tas-prs-mrc}.
+\end{itemize}
+
+\section{Các đóng góp chính của đồ án}
+
+Bên cạnh việc tái lập đầy đủ và chính xác bài báo \cite{linh}, đồ án mang lại bốn đóng góp nổi bật:
+\begin{enumerate}
+  \item \textbf{Chứng minh toán học hoàn chỉnh không nhảy cóc:} Triển khai đầy đủ mọi bước trung gian từ tích phân từng phần BLER, khai triển nhị thức Newton Eqs.~(11)--(12), hai cách tiệm cận, giới hạn bậc phân tập, đến ma trận Hessian lồi và hệ phương trình KKT.
+  \item \textbf{Mô phỏng Monte Carlo dừng thích nghi và kiểm chứng thống kê chặt chẽ:} Tự động tăng số gói lên tới $10^7$ ở vùng BLER nhỏ ($2\times 10^{-6}\text{--}10^{-4}$) cho đến khi gặp tối thiểu 40 lỗi, đạt tỷ lệ bao phủ \textbf{228/239 điểm (95.4\%)} khoảng tin cậy Wilson 95\%.
+  \item \textbf{Thẩm định và hiệu chỉnh 6 điểm kỹ thuật trong bản in của \cite{linh}:} Phát hiện và chứng minh chính xác lỗi ghi phương sai MRC (Mục~II), lỗi chỉ số cận trên $\rho_H$ ở Eq.~(8), hành vi triệt tiêu giả tạo của FDF XOR ở SNR thấp (Eq.~(14)), lỗi đảo nhãn ngoặc ôm ở Eq.~(30), lỗi in $d_1^\eta$ thay cho $d_2^\eta$ ở Eq.~(38), tính không khả nghịch của ma trận hạng 2 ở Eq.~(58), đồng thời đối chiếu định lượng vấn đề chuẩn hóa khoảng cách $D=10$ và mức lợi tối ưu vị trí relay.
+  \item \textbf{Ba phân tích mở rộng mới hoàn toàn:} (i) Định lý lồi chặt đồng thời và nghiệm toàn cục $\phi^*=s^*$ cho bài toán \textit{tối ưu đồng thời PA--RL}; (ii) Đánh đổi phần cứng \textit{MRC vs. SC} tại đích và chứng minh \textit{sụp đổ bậc phân tập về 1 khi CSI chặng đầu lỗi thời ($\rho<1$)}; (iii) Định lượng \textit{sai số xấp xỉ khi gói siêu ngắn ($k<100$~CU)} và xây dựng \textit{bản đồ miền khả thi URLLC} tối đa hóa Goodput theo ngân sách độ trễ.
+\end{enumerate}
+
+\section{Cấu trúc báo cáo}
+
+Phần còn lại của báo cáo được tổ chức thành năm chương và hai phụ lục:
+\begin{itemize}
+  \item \textbf{Chương 2} trình bày cơ sở lý thuyết các kỹ thuật cốt lõi, công cụ toán học và mô hình hệ thống TAS/PRS/MRC cùng phân bố SNR hai chặng.
+  \item \textbf{Chương 3} chứng minh chi tiết từng bước các biểu thức BLER, tiệm cận, độ trễ, tối ưu PA/RL và cơ sở giải tích của ba mở rộng mới.
+  \item \textbf{Chương 4} thiết kế lưu đồ mô phỏng Monte Carlo thích nghi, trình bày kiến trúc mã nguồn Python và quy trình kiểm thử tự động.
+  \item \textbf{Chương 5} phân tích kết quả tái lập Fig.~2--9 của \cite{linh}, trình bày kết quả ba mở rộng (Hình~\ref{fig:f_fig10}--\ref{fig:f_fig12}) và đối chiếu chuyên sâu các điểm sai khác với bài báo gốc.
+  \item \textbf{Chương 6} tổng kết kết quả đạt được, chỉ ra hạn chế hiện tại và đề xuất hướng phát triển tiếp theo.
+  \item \textbf{Phụ lục A và B} cung cấp bảng kiểm thử chuẩn hóa kênh, danh mục mã nguồn và hướng dẫn tái lập toàn bộ thí nghiệm.
+\end{itemize}

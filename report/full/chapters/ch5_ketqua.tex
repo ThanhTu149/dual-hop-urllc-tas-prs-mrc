@@ -1,0 +1,208 @@
+\chapter{KẾT QUẢ MÔ PHỎNG TÁI LẬP, MỞ RỘNG VÀ ĐỐI CHIẾU}
+
+Chương này trình bày đầy đủ kết quả tái lập tám đồ thị gốc của bài báo \cite{linh} (Fig.~2--9, tương ứng Hình~\ref{fig:f_fig2}--\ref{fig:f_fig9}), kết quả ba nghiên cứu mở rộng mới (Hình~\ref{fig:f_fig10}--\ref{fig:f_fig12}), và phân tích đối chiếu chuyên sâu về quy ước chuẩn hóa cũng như các điểm hiệu chỉnh kỹ thuật. Bảng~\ref{tab:f_scenarios} tóm tắt ma trận tham số của toàn bộ 11 kịch bản.
+
+\begin{table}[!htbp]
+\caption{Ma trận tham số của 11 kịch bản mô phỏng gốc và mở rộng (mặc định $\beta=256$~bit, $k=256$~CU)}
+\label{tab:f_scenarios}
+\centering\small
+\begin{tabular}{@{}c l >{\raggedright\arraybackslash}p{0.55\textwidth}@{}}
+\toprule
+\textbf{Hình} & \textbf{Phân loại} & \textbf{Tham số khảo sát chính} \\
+\midrule
+\ref{fig:f_fig2} & Tái lập Fig.~2 \cite{linh} & SDF vs. FDF (XOR), $T\in\{1,2,3\}$, $(N,M)=(2,3)$, SNR $0$--$30$~dB \\
+\ref{fig:f_fig3} & Tái lập Fig.~3 \cite{linh} & Quét $T=1,\dots,10$, $(N,M)=(2,3)$, SNR $10,15,20$~dB \\
+\ref{fig:f_fig4} & Tái lập Fig.~4 \cite{linh} & Lưới $N,M=1,\dots,6$, $T=2$, SNR $5,10,15$~dB \\
+\ref{fig:f_fig5} & Tái lập Fig.~5 \cite{linh} & Quét $k=100$--$900$~CU, $(T,N,M)=(2,4,3)$, SNR $10,15,20$~dB \\
+\ref{fig:f_fig6} & Tái lập Fig.~6 \cite{linh} & Tuyến tính hóa, chuẩn, tiệm cận và MC, $k\in\{256,512,1024\}$~CU \\
+\ref{fig:f_fig7} & Tái lập Fig.~7 \cite{linh} & Độ trễ $\tau$ và Goodput $g$ (SDF) tại $20$~dB, $\alpha\in\{0.5,1.5,2.5\}$ \\
+\ref{fig:f_fig8}--\ref{fig:f_fig9} & Tái lập Fig.~8--9 \cite{linh} & Tối ưu PA ($s=0.7$) và RL ($\phi=0.7$), $(1,2,2)$ và $(2,3,4)$, $D=1, \eta=3$ \\
+\midrule
+\ref{fig:f_fig10} & \textbf{Mở rộng 1} & Tối ưu đồng thời PA--RL ($\phi^*=s^*$) và mặt mức lồi 2D $\log_{10} J(\phi,s)$ \\
+\ref{fig:f_fig11} & \textbf{Mở rộng 2} & So sánh MRC vs. SC ($M=2,4$) và CSI lỗi thời ($\rho\in\{1.00,0.95,0.85,0.50,0.00\}$) \\
+\ref{fig:f_fig12} & \textbf{Mở rộng 3} & Sai số gói siêu ngắn ($k=30$--$300$~CU, $r=2$) và bản đồ miền khả thi URLLC \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tái lập kết quả đánh giá hiệu năng gốc (Fig.~2--7 bài gốc)}
+
+\subsection{So sánh giao thức SDF và FDF (XOR) (Tái lập Fig.~2)}
+
+\figsingle{fig2_protocols}{Tái lập Fig.~2 của \cite{linh}: So sánh BLER đầu cuối giữa SDF và quy tắc FDF (XOR) với $N=2$, $M=3$, $T\in\{1,2,3\}$, kèm khung phóng to vùng hội tụ $10$--$14$~dB.}{fig:f_fig2}
+
+Hình~\ref{fig:f_fig2} cho thấy sự phân tách rõ rệt giữa SDF và quy tắc FDF (XOR) ở vùng SNR thấp và sự trùng khớp hoàn toàn ở vùng SNR trung bình--cao:
+\begin{itemize}
+  \item Tại $\bar\gamma=0$~dB với $T=1$, BLER của SDF là $0.9999$ (hầu như mọi gói đều hỏng), trong khi quy tắc FDF XOR cho giá trị $0.0317$ do cả hai chặng đều lỗi đồng thời ($\epsilon_1,\epsilon_2\approx 1$) nên bị triệt tiêu trong công thức XOR \eqref{eq:f_fdf}.
+  \item Từ $14$~dB trở lên (như quan sát trong ô phóng to $10$--$14$~dB), tích $\epsilon_1\epsilon_2$ trở nên rất nhỏ so với $\epsilon_1+\epsilon_2$ khiến đường SDF và FDF hội tụ hoàn toàn; tại $20$~dB với $T=1$, cả hai cùng đạt $1.94\times 10^{-3}$.
+  \item Các chấm rỗng Monte Carlo nằm khít lên đường lý thuyết trên toàn dải SNR, xác nhận độ chính xác của mô hình giải tích.
+\end{itemize}
+
+\subsection{Ảnh hưởng của số anten phát \texorpdfstring{$T$}{T} (Tái lập Fig.~3)}
+
+\figsingle{fig3_source_antennas}{Tái lập Fig.~3 của \cite{linh}: Ảnh hưởng của số anten phát $T\in\{1,\dots,10\}$ lên BLER đầu cuối tại $(N,M)=(2,3)$ với $\bar\gamma\in\{10,15,20\}$~dB.}{fig:f_fig3}
+
+Hình~\ref{fig:f_fig3} minh họa hiện tượng \textbf{bão hòa phân tập} theo Mệnh đề~\ref{prop:f_diversity} ($\Theta=\min(TN,M)$). Tại $\bar\gamma=20$~dB với $(N,M)=(2,3)$:
+\begin{itemize}
+  \item Tăng $T$ từ $1$ lên $2$ nâng bậc phân tập từ $\min(2,3)=2$ lên $\min(4,3)=3$, giúp BLER giảm hơn một bậc độ lớn từ $1.94\times 10^{-3}$ xuống $1.62\times 10^{-4}$.
+  \item Tăng tiếp $T=3\dots 10$ chỉ hạ thêm rất nhẹ xuống $1.59\times 10^{-4}$ rồi đi ngang hoàn toàn, vì khi $TN>M$ chặng 1 đã đủ mạnh còn chặng 2 MRC ($M=3$) trở thành nút thắt giới hạn toàn hệ thống.
+  \item Về mặt thiết kế phần cứng, $T=2$ là lựa chọn tối ưu cân bằng giữa chi phí anten và độ tin cậy cho cấu hình $(N,M)=(2,3)$.
+\end{itemize}
+
+\subsection{Ảnh hưởng đồng thời của số relay \texorpdfstring{$N$}{N} và anten thu \texorpdfstring{$M$}{M} (Tái lập Fig.~4)}
+
+\figwide{fig4_relay_receive_grid}{Tái lập Fig.~4 của \cite{linh}: Bản đồ nhiệt BLER theo số relay $N\in\{1,\dots,6\}$ và số anten thu $M\in\{1,\dots,6\}$ tại $\bar\gamma\in\{5,10,15\}$~dB với $T=2$.}{fig:f_fig4}
+
+Thay vì biểu diễn bề mặt 3D dễ bị che khuất giá trị, Hình~\ref{fig:f_fig4} trình bày ba bản đồ nhiệt 2D kèm nhãn số trực tiếp trên năm ô mốc $(1,1),(6,1),(1,6),(3,3),(6,6)$. Tại $15$~dB, BLER tại bốn góc $(N,M)=(1,1),(6,1),(1,6),(6,6)$ lần lượt là $0.279$, $0.272$, $0.0162$ và $1.17\times 10^{-6}$. Dễ thấy khi giữ $M=1$, việc tăng gấp sáu lần số relay ($N=1\to 6$) hầu như không cải thiện BLER; chỉ khi nâng cân bằng cả hai chặng mới đạt độ tin cậy cực cao ($1.17\times 10^{-6}$ tại $(6,6)$). Ở mức $5$~dB, giá trị ô $(6,1)$ ($0.93$) cao hơn ô $(1,1)$ ($0.45$) một lần nữa phản ánh đặc trưng toán học của công thức FDF XOR ở vùng SNR thấp.
+
+\subsection{Ảnh hưởng của chiều dài khối \texorpdfstring{$k$}{k} và kiểm chứng tiệm cận (Tái lập Fig.~5--6)}
+
+\figsingle{fig5_blocklength}{Tái lập Fig.~5 của \cite{linh}: Ảnh hưởng của chiều dài khối $k\in[100,900]$~CU lên BLER đầu cuối tại $(T,N,M)=(2,4,3)$ với Monte Carlo thích nghi ở đuôi $20$~dB.}{fig:f_fig5}
+
+Trong Hình~\ref{fig:f_fig5} với $(T,N,M)=(2,4,3)$ tại $20$~dB, tăng $k$ từ $100$ lên $450$ rồi $900$~CU làm BLER giảm sâu từ $0.108$ xuống $1.06\times 10^{-5}$ và $7.06\times 10^{-7}$. Nguyên nhân kép là tăng $k$ vừa giảm tốc độ mã hóa $r=2\beta/k$, vừa thu hẹp vùng chuyển tiếp $w\propto 1/\sqrt{k}$ của hàm $Q$. Nhờ cơ chế Monte Carlo dừng thích nghi ($10^7$ gói tại $k=600$~CU), ước lượng mô phỏng đạt $3.30\times 10^{-6}$, chỉ lệch $1.4\%$ so với đường lý thuyết $3.25\times 10^{-6}$.
+
+\figsingle{fig6_asymptotics}{Tái lập Fig.~6 của \cite{linh}: Đối chiếu tuyến tính hóa (liền), xấp xỉ chuẩn (chấm), tiệm cận tích phân (gạch) và Monte Carlo theo FDF cho $(T,N,M)=(2,4,3)$ với $k\in\{256,512,1024\}$~CU.}{fig:f_fig6}
+
+Hình~\ref{fig:f_fig6} xác nhận ba kết luận chính: (i) đường tuyến tính hóa Eqs.~(11)--(12) gần như trùng tuyệt đối với tích phân xấp xỉ chuẩn Eq.~(7) và điểm Monte Carlo; (ii) đường tiệm cận hội tụ chặt về đường chính xác ở SNR cao (độ dốc đo từ $25$--$40$~dB cho $k=256$ đạt $2.993$, khớp $\Theta=\min(8,3)=3$; tại $40$~dB ba giá trị tuyến tính hóa, tiệm cận tích phân và tiệm cận trung điểm lần lượt bằng $1.6824\times 10^{-10}$, $1.6837\times 10^{-10}$ và $1.6667\times 10^{-10}$); và (iii) ở SNR thấp ($10$~dB), tiệm cận tích phân ($0.170$) lệch hơn hai lần so với tuyến tính hóa ($0.0808$), khẳng định công thức tiệm cận chỉ có giá trị ở vùng SNR cao.
+
+\subsection{Độ trễ đầu cuối và thông lượng hữu ích (Tái lập Fig.~7)}
+
+\figwide{fig7_latency_goodput}{Tái lập Fig.~7 của \cite{linh}: Độ trễ kỳ vọng (a) và thông lượng hữu ích Goodput (b) theo chiều dài khối $k$ của SDF tại $20$~dB với $(T,N,M)=(2,4,3)$ và $\alpha\in\{0.5,1.5,2.5\}$.}{fig:f_fig7}
+
+Hình~\ref{fig:f_fig7} làm rõ sự đánh đổi căn bản của URLLC: tăng $k$ cải thiện mạnh độ tin cậy nhưng kéo độ trễ kỳ vọng $\tau$ tăng tuyến tính theo $2(1+\alpha)k$ và làm Goodput $g$ giảm nghịch đảo. Đồng thời, hệ số trễ giải mã $\alpha$ (tùy thuộc độ phức tạp bộ giải mã) tác động trực tiếp đến cả hai chỉ số: tăng $\alpha$ từ $0.5$ lên $2.5$ làm độ trễ tăng $7/3$ lần. Với chuẩn $3\,\mu\text{s}/\text{CU}$ và $\alpha=1.5$ như ví dụ trong \cite{linh}, điểm $k=450$~CU cho $\tau\simeq 2250$~CU ($6.75$~ms) và $g\simeq 0.114$~bit/CU nhưng BLER là $1.062\times 10^{-5}$ (chưa thực sự thấp hơn $10^{-5}$). Quét chính xác từng CU cho thấy ngưỡng tối thiểu đạt chặt $\mathrm{BLER}<10^{-5}$ là \textbf{$k=457$~CU}, tương ứng $\mathrm{BLER}=9.94\times 10^{-6}$, độ trễ $6.86$~ms ($<10$~ms) và Goodput $0.112$~bit/CU.
+
+\section{Tái lập tối ưu phân bổ công suất PA và vị trí relay RL (Fig.~8--9 bài gốc)}
+
+\figsingle{fig8_power}{Tái lập Fig.~8 của \cite{linh}: So sánh tối ưu phân bổ công suất PA với mốc chia đều ($\phi=0.5$) tại $s=0.7$, $D=1$, $\eta=3$.}{fig:f_fig8}
+
+\figsingle{fig9_location}{Tái lập Fig.~9 của \cite{linh}: So sánh tối ưu vị trí relay RL với mốc trung điểm ($s=0.5$) tại $\phi=0.7$, $D=1$, $\eta=3$, kèm ô phóng to quanh $\mathrm{BLER}=10^{-5}$ cho $(1,2,2)$.}{fig:f_fig9}
+
+Hình~\ref{fig:f_fig8}, Hình~\ref{fig:f_fig9} và Bảng~\ref{tab:f_gains} tổng hợp hiệu quả của hai bài toán tối ưu riêng lẻ tại mục tiêu URLLC $\epsilon_{\mathrm{SDF}}=10^{-5}$.
+\begin{itemize}
+  \item \textbf{Tối ưu công suất PA (Hình~\ref{fig:f_fig8}):} Do vị trí cố định $s=0.7$ đặt relay xa nguồn hơn hẳn đích, suy hao chặng 1 lớn gấp $(0.7/0.3)^3\approx 12.7$ lần chặng 2. Thuật toán PA tự động phân bổ $87.3\text{--}88.0\%$ tổng công suất cho nguồn, mang lại mức tiết kiệm SNR là \textbf{2.13~dB} cho $(1,2,2)$ và \textbf{2.26~dB} cho $(2,3,4)$.
+  \item \textbf{Tối ưu vị trí relay RL (Hình~\ref{fig:f_fig9}):} Khi giữ $\phi=0.7$, relay dịch về $s^*=0.550$ cho $(1,2,2)$ và $s^*=0.586$ cho $(2,3,4)$, tiết kiệm \textbf{0.32~dB} (nhìn rõ trong khung phóng to Hình~\ref{fig:f_fig9}) và \textbf{1.86~dB} so với mốc trung điểm $s=0.5$.
+  \item \textbf{Tốc độ hội tụ Newton--Raphson:} Với trường hợp $p=M$ ($(1,2,2)$), nghiệm đóng trả về tức thì (0 bước lặp). Với cấu hình tổng quát $(2,3,4)$, Newton--Raphson đạt độ chính xác $10^{-13}$ chỉ sau \textbf{4 bước lặp (PA)} và \textbf{5 bước lặp (RL)}.
+\end{itemize}
+
+\begin{table}[!htbp]
+\caption{Ngưỡng SNR yêu cầu tại $\epsilon_{\mathrm{SDF}}=10^{-5}$ (dB), nghiệm tối ưu và số bước lặp Newton--Raphson cho PA và RL riêng lẻ ($D=1, \eta=3$)}
+\label{tab:f_gains}
+\centering\small
+\begin{tabular}{@{}l c r r r c c@{}}
+\toprule
+\textbf{Bài toán} & \textbf{$(T,N,M)$} & \textbf{Mốc đều (dB)} & \textbf{Tối ưu (dB)} & \textbf{Lợi SNR (dB)} & \textbf{$\phi^*$ / $s^*$} & \textbf{Số lặp} \\
+\midrule
+PA ($s=0.7$) & $(1,2,2)$ & 28.16 & 26.03 & 2.13 & 0.8728 & 0 (đóng) \\
+PA ($s=0.7$) & $(2,3,4)$ & 11.20 & 8.94 & 2.26 & 0.8796 & 4 \\
+RL ($\phi=0.7$) & $(1,2,2)$ & 25.16 & 24.85 & 0.32 & 0.5499 & 0 (đóng) \\
+RL ($\phi=0.7$) & $(2,3,4)$ & 9.96 & 8.10 & 1.86 & 0.5862 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Kết quả ba phân tích mở rộng mới}
+
+\subsection{Mở rộng 1: Tối ưu đồng thời công suất và vị trí PA--RL}
+
+\figwide{fig10_joint_opt}{Mở rộng 1 --- Tối ưu đồng thời PA--RL ($D=1, \eta=3$): (a) So sánh BLER của bốn chiến lược trên $(2,3,4)$ kèm Monte Carlo; (b) Bản đồ đồng mức hàm mục tiêu lồi chặt $\log_{10} J(\phi,s)$ tại $10$~dB khẳng định cực tiểu toàn cục duy nhất nằm trên đường chéo $\phi=s$.}{fig:f_fig10}
+
+\begin{table}[!htbp]
+\caption{So sánh ngưỡng SNR tại $\epsilon_{\mathrm{SDF}}=10^{-5}$ (dB) giữa tối ưu đồng thời PA--RL và các chiến lược chuẩn ($D=1, \eta=3$)}
+\label{tab:f_joint}
+\centering\small
+\begin{tabular}{@{}c c c c c c c c@{}}
+\toprule
+\textbf{$(T,N,M)$} & \textbf{$(0.7,0.7)$} & \textbf{$(0.5,0.5)$} & \textbf{Chỉ PA} & \textbf{Chỉ RL} & \textbf{Đồng thời} & \textbf{Lợi vs. $(0.7,0.7)$} & \textbf{$\phi^*=s^*$} \\
+\midrule
+$(1,2,2)$ & 26.73 & 24.65 & 26.03 & 24.85 & \textbf{24.48} & \textbf{2.25~dB} & 0.4425 \\
+$(2,3,4)$ & 9.74 & 8.01 & 8.94 & 8.10 & \textbf{7.92} & \textbf{1.82~dB} & 0.5178 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hình~\ref{fig:f_fig10} và Bảng~\ref{tab:f_joint} minh họa sức mạnh của Định lý~\ref{thm:f_joint}. Trên bản đồ đồng mức $\log_{10} J(\phi,s)$ (Hình~\ref{fig:f_fig10}(b)), các đường đồng mức khép kín tạo thành thung lũng lồi chặt duy nhất chạy dọc theo đường chéo $\phi=s$, với cực tiểu toàn cục $(\phi^*,s^*)$ nằm chính xác trên đường chéo này. Những hàm ý thiết kế thực tế rút ra gồm:
+\begin{itemize}
+  \item Tối ưu đồng thời PA--RL vượt trội mọi chiến lược tối ưu rời: tiết kiệm \textbf{2.25~dB} cho $(1,2,2)$ và \textbf{1.82~dB} cho $(2,3,4)$ so với cấu hình mặc định $(0.7,0.7)$ của bài gốc, đồng thời vượt chiến lược chỉ tối ưu PA tới $1.55$~dB và $1.02$~dB.
+  \item Cấu hình chia đều $(0.5,0.5)$ đã nằm rất sát cực tiểu toàn cục (chỉ kém $0.09\text{--}0.17$~dB), chứng minh rằng trong quy hoạch mạng chuyển tiếp, việc đặt relay gần trung điểm giúp giảm suy hao lũy thừa $2^\eta$ có ảnh hưởng áp đảo so với việc chỉ bù công suất khi vị trí bị lệch.
+  \item Ở cấu hình đối xứng bậc $(1,2,2)$ ($p=M=2$), nghiệm đóng \eqref{eq:f_joint_closed} cho $\phi^*=s^*=(1+2^{1/3})^{-1}=0.4425<0.5$: do hệ số $1/M!=1/2$ giúp chặng 2 MRC mạnh hơn chặng 1 TAS/PRS cùng bậc, lời giải tối ưu kéo relay dịch nhẹ về phía nguồn để chia sẻ lại lợi thế cho chặng đầu.
+\end{itemize}
+
+\subsection{Mở rộng 2: Đánh đổi MRC vs. SC tại đích và CSI lỗi thời ở PRS}
+
+\figwide{fig11_mrc_sc_outdated}{Mở rộng 2 --- Phân tích điều kiện thực tế lớp vật lý: (a) So sánh bộ thu MRC và SC tại đích cho $M\in\{2,4\}$ với $(T,N)=(2,4)$; (b) Suy giảm BLER và sụp đổ bậc phân tập khi CSI chặng 1 lỗi thời theo $\rho\in\{1.00,0.95,0.85,0.50,0.00\}$ tại $(2,4,3)$.}{fig:f_fig11}
+
+\begin{table}[!htbp]
+\caption{Định lượng tổn hao bộ thu SC/MRC và sự sụp đổ bậc phân tập dưới CSI lỗi thời}
+\label{tab:f_ext2}
+\centering\small
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\multicolumn{4}{c}{\textit{Phần (a): So sánh MRC và SC tại mục tiêu $\mathrm{BLER}=10^{-5}$ ($T=2, N=4$)}} \\
+\midrule
+\textbf{Số anten đích} & \textbf{SNR MRC (dB)} & \textbf{SNR SC (dB)} & \textbf{Tổn hao đo / Lý thuyết \eqref{eq:f_sc_gap}} \\
+$M=2$ anten & 33.51 & 35.02 & 1.50 / 1.51~dB \\
+$M=4$ anten & 18.99 & 22.43 & 3.44 / 3.45~dB \\
+\midrule
+\multicolumn{4}{c}{\textit{Phần (b): CSI lỗi thời ở chặng 1 PRS cho cấu hình $(T,N,M)=(2,4,3)$}} \\
+\midrule
+\textbf{Hệ số tương quan $\rho$} & \textbf{BLER tại 20~dB} & \textbf{Dốc đo (25--35~dB)} & \textbf{Bậc phân tập tiệm cận} \\
+$\rho=1.00$ (Hoàn hảo) & $1.59\times 10^{-4}$ & 2.99 & $\min(8,3)=3$ \\
+$\rho=0.95$ & $1.61\times 10^{-4}$ & 2.47 & 1 (vùng chuyển tiếp) \\
+$\rho=0.85$ & $3.58\times 10^{-4}$ & 1.11 & 1 \\
+$\rho=0.50$ & $1.00\times 10^{-2}$ & 1.01 & 1 \\
+$\rho=0.00$ (Ngẫu nhiên) & $4.22\times 10^{-2}$ & 1.00 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hình~\ref{fig:f_fig11} và Bảng~\ref{tab:f_ext2} khẳng định hoàn toàn hai kết quả giải tích ở Mục~\ref{sec:f_ext2}:
+\begin{itemize}
+  \item \textbf{MRC vs. SC (Hình~\ref{fig:f_fig11}(a)):} Các đường SC song song hoàn toàn với MRC ở SNR cao (bảo toàn bậc phân tập $M$), với tổn hao công suất đo tại $10^{-5}$ là $1.50$~dB ($M=2$) và $3.44$~dB ($M=4$), khớp công thức lý thuyết $\frac{10}{M}\log_{10}(M!)$ tới $0.01$~dB. Do đó với thiết bị IoT giá rẻ có $M=2$ anten, chuyển từ MRC sang SC giúp giảm một nửa số chuỗi RF với chi phí chỉ $1.5$~dB; nhưng khi $M\ge 4$, MRC mang lại lợi ích công suất rất lớn ($>3.4$~dB).
+  \item \textbf{CSI lỗi thời (Hình~\ref{fig:f_fig11}(b)):} Các chấm mô phỏng Monte Carlo kênh phức tương quan \eqref{eq:f_outdated} bám khít 100\% đường lý thuyết \eqref{eq:f_cdf_outdated}. Dù tương quan kênh còn khá cao ($\rho=0.85$), đường BLER bẻ gãy dốc rõ rệt từ $18$~dB trở đi với độ dốc trên $25$--$35$~dB tụt thẳng từ $2.99$ về $1.11$ (và về đúng $1.00$ ở SNR cao hơn). Kết quả cảnh báo kỹ sư thiết kế URLLC di động cao phải giữ trễ phản hồi $T_d$ đủ nhỏ sao cho $\rho > 0.95$ nếu muốn bảo toàn lợi ích của TAS/PRS.
+\end{itemize}
+
+\subsection{Mở rộng 3: Sai số vùng gói siêu ngắn (\texorpdfstring{$k<100$}{k < 100}~CU) và Miền khả thi URLLC}
+
+\figwide{fig12_short_urllc_feasible}{Mở rộng 3 --- Độ chính xác xấp xỉ và đồng thiết kế tham số URLLC cho $(2,4,3)$: (a) Sai số tương đối của tuyến tính hóa Makki và Riemann $F(\theta)$ khi $k\in[30,300]$~CU (giữ $r=2$~bit/CU); (b) Bản đồ miền khả thi URLLC ($\mathrm{BLER}\le 10^{-5}$) trên mặt phẳng $(\beta,k)$ tại $20$~dB, $\alpha=1.5$, $3\,\mu\text{s}/\text{CU}$.}{fig:f_fig12}
+
+\begin{itemize}
+  \item \textbf{Sai số khi $k<100$~CU (Hình~\ref{fig:f_fig12}(a)):} Giữ cố định tốc độ $r=2\beta/k=2$~bit/CU ($\beta=k$, $\theta=3$) khi quét $k$ từ $30$ đến $300$~CU cho thấy ở vùng siêu ngắn $k=30$~CU ($20$~dB), tuyến tính hóa Makki sai lệch tới \textbf{13.05\%} và xấp xỉ Riemann $F(\theta)$ sai tới \textbf{19.55\%}. Khi tăng lên $k=50$~CU, sai số còn $8.11\%$ (tuyến tính hóa) và $12.36\%$ (Riemann). Tại đúng mốc $k=100$~CU mà bài báo gốc khuyến nghị, sai số tuyến tính hóa giảm xuống còn \textbf{4.16\%} ($3.70\%$ ở $15$~dB) và hạ tiếp xuống $1.69\%$ ở $k=250$~CU. Kết quả này giải thích định lượng vì sao chỉ nên dùng tuyến tính hóa khi $k\ge 100$~CU; với gói cực ngắn dưới 100~CU cần dùng cầu phương trực tiếp \eqref{eq:f_normalcdf}.
+  \item \textbf{Bản đồ miền khả thi URLLC (Hình~\ref{fig:f_fig12}(b)):} Quét toàn bộ mặt phẳng $(\beta,k)$ tại $20$~dB ($\alpha=1.5$, $3\,\mu\text{s}/\text{CU}$) tách rõ vùng không khả thi (màu xám, $\mathrm{BLER}>10^{-5}$) và miền khả thi URLLC (tô màu theo Goodput $g$). Goodput luôn đạt đỉnh ngay sát đường biên $\mathrm{BLER}=10^{-5}$: dưới ràng buộc độ trễ chặt $\tau\le 5$~ms, cấu hình cực đại đạt $g=0.1103$~bit/CU tại $(k,\beta)=(145\text{ CU}, 80\text{ bit})$ ($\mathrm{BLER}=9.82\times 10^{-6}$, $\tau=2.18$~ms); dưới ràng buộc $\tau\le 10$~ms, đạt $g=0.1120$~bit/CU tại $(k,\beta)=(400\text{ CU}, 224\text{ bit})$ ($\mathrm{BLER}=9.96\times 10^{-6}$, $\tau=6.00$~ms).
+\end{itemize}
+
+\section{Đối chiếu chuyên sâu và tổng hợp hiệu chỉnh với bài báo gốc}
+
+\subsection{Quy ước chuẩn hóa độ lợi kênh (\texorpdfstring{$D=10$}{D = 10} so với độ lợi đơn vị)}
+
+Mục V-A của \cite{linh} nêu $D=10$, $d_1=0.7D$, $d_2=0.3D$ và $\eta=3$. Nếu áp dụng nguyên văn luật suy hao \eqref{eq:f_means} cho các đường hiệu năng Fig.~2--7, việc tăng $D$ từ $1$ lên $10$ làm suy giảm cả hai SNR nhánh đúng $10^\eta = 30$~dB. Đối chiếu trực tiếp với các mốc số đọc từ Fig.~3 và Fig.~5 của bài gốc (chi tiết đầy đủ trong Bảng~\ref{tab:f_norm} ở Phụ lục~\ref{app:f_norm}):
+\begin{itemize}
+  \item Tại $20$~dB trên Fig.~3 của \cite{linh}, BLER đạt khoảng $2\times 10^{-3}$ ở $T=1$ và $1.6\times 10^{-4}$ khi tăng $T$. Quy ước độ lợi kênh trung bình đơn vị cho $1.94\times 10^{-3}$ và $1.59\times 10^{-4}$ tại $T=10$ (khớp sát nút), còn luật $d^{-3}$ với $D=1$ cho $3.37\times 10^{-9}$ và với $D=10$ cho $0.493$.
+  \item Tại $k=450$~CU, $20$~dB trên Fig.~5, độ lợi đơn vị cho $\mathrm{BLER}=1.06\times 10^{-5}$ (khớp đúng mốc đạt $10^{-5}$ quanh $450$~CU trong bài báo), còn $D=10$ với luật $d^{-3}$ cho $0.978$.
+\end{itemize}
+Do đó, đồ án sử dụng độ lợi đơn vị cho Fig.~2--7 (Hình~\ref{fig:f_fig2}--\ref{fig:f_fig7}) để tái lập khớp trục SNR của \cite{linh}, đồng thời xuất cả ba quy ước vào tệp \texttt{results/data/normalization.csv}.
+
+\subsection{Giải thích sai khác mức lợi tối ưu vị trí relay và diễn giải tham số \texorpdfstring{$k$}{k}}
+
+Ở Mục V-B của \cite{linh} ($D=1, \eta=3$), lợi ích tối ưu PA trong bài tái lập ($2.13\text{--}2.26$~dB) khá sát mức $2.5$~dB nêu trong bài gốc. Ngược lại, ở bài toán RL ($\phi=0.7$ so với trung điểm $s=0.5$), bài gốc nêu lợi tới $6.25$ và $9.5$~dB trong khi tái lập chuẩn xác chỉ thu được $0.32$ và $1.86$~dB. Để kiểm tra liệu việc dùng mục tiêu tiệm cận có gây sai khác không, \texttt{src/verify.py} đã tối ưu trực tiếp BLER SDF chính xác \eqref{eq:f_normalcdf}: mức cải thiện thêm đều dưới \textbf{0.012~dB} trên cả bốn cấu hình. Vì nghiệm đóng \eqref{eq:f_rl_closed} cho $(1,2,2)$ là $s^*=0.5499$ nằm rất gần trung điểm $0.5$, chênh lệch lớn hơn $6$~dB nhiều khả năng do đường không tối ưu trong đồ thị gốc được so sánh tại một vị trí lệch xa trung điểm (chẳng hạn $s=0.7$ hoặc $s=0.9$) thay vì $s=0.5$.
+
+Ngoài ra, khi áp dụng mô hình vào thiết kế vật lý có tổng ngân sách $K_{\mathrm{tot}}$~CU qua hai khe thời gian, cần phân biệt rõ hai quy ước diễn giải $k$: nếu $k=K_{\mathrm{tot}}$ chia đều hai khe thì mỗi chặng dùng $k/2$~CU cho độ phân tán kênh và độ trễ; còn nếu $k$ là số CU mỗi chặng thì tốc độ mã hóa mỗi chặng là $\beta/k$ thay vì $2\beta/k$.
+
+\subsection{Bảng tổng hợp sáu điểm hiệu chỉnh kỹ thuật so với bài báo gốc}
+
+\begin{table}[!htbp]
+\caption{Tổng hợp sáu điểm hiệu chỉnh kỹ thuật và đối chiếu trong quá trình tái lập \cite{linh}}
+\label{tab:f_errata}
+\centering\small
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{0.33\textwidth} >{\raggedright\arraybackslash}p{0.44\textwidth}@{}}
+\toprule
+\textbf{Vị trí trong \cite{linh}} & \textbf{Nội dung bản in bài gốc} & \textbf{Hiệu chỉnh / Kiểm chứng của đồ án} \\
+\midrule
+Mục II (tr.~410) & Phương sai MRC ghi $2M\bar\gamma_{R_bD}$ & Tổng $M$ biến $\mathrm{Exp}(\mu_2)$ theo $\mathrm{Gamma}(M,\mu_2)$ có phương sai đúng là $M\mu_2^2$. \\
+Eq.~(8) & Nhánh thứ ba in $\gamma_X \ge \rho_L$ & Lỗi in chỉ số; biên đúng là $\gamma_X \ge \rho_H$ ($\rho_+$). \\
+Eq.~(14) & FDF dùng phép ghép XOR & Khi $\epsilon_1,\epsilon_2\to 1$ cho BLER $\to 0$; gói $\beta$ bit vật lý tuân theo $\epsilon_{\mathrm{SDF}}-\epsilon_1\epsilon_2/(2^\beta-1)$. \\
+Eq.~(30) & Chú thích ngoặc ôm chặng 1 gắn $(1-\bar\varepsilon_{SR_b})$ & Đảo vị trí chú thích: chặng 1 luôn phát ($(1+\alpha)k$), chặng 2 mới nhân $(1-\epsilon_1)$. \\
+Eq.~(38) & Đạo hàm theo $P_{R_b}$ in $d_1^\eta$ & Lỗi in khoảng cách; đúng phải là $d_2^\eta$ như ở \eqref{eq:f_hess_pr}. \\
+Eq.~(58) & Suy ra $\mathbf{A}^{-1}$ tồn tại khi $\det\mathbf{A}=0$ & Hàng 3 bằng âm tổng hai hàng đầu nên $\operatorname{rank}(\mathbf{A})=2\Rightarrow\mathbf{A}^{-1}$ không tồn tại; dùng nội suy $\mathbf{x}_R^*=\mathbf{x}_S+s^*(\mathbf{x}_D-\mathbf{x}_S)$. \\
+\bottomrule
+\end{tabular}
+\end{table}

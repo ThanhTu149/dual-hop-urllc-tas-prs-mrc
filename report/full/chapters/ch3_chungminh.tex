@@ -1,0 +1,415 @@
+\chapter{CHỨNG MINH TOÁN HỌC HIỆU NĂNG VÀ TỐI ƯU HÓA}
+
+Chương này chứng minh chi tiết từng bước mọi biểu thức toán học cốt lõi của bài báo gốc \cite{linh} (từ (7) đến (58)), đồng thời thiết lập đầy đủ cơ sở giải tích cho ba phần mở rộng mới của đồ án.
+
+\section{BLER trung bình theo xấp xỉ chuẩn và tích phân cầu phương}
+
+Theo quy ước trong Mục III-A của \cite{linh}, mỗi gói mang $\beta$ bit thông tin với tốc độ mã hiệu dụng $r=2\beta/k$ và chiều dài khối $k$ xuất hiện trong độ phân tán kênh của (7). Xác suất lỗi khối có điều kiện $q(x)$ tại SNR tức thời $x$ được cho bởi \eqref{eq:f_qcond}. Kỳ vọng BLER trung bình trên chặng $i\in\{1,2\}$ là
+\begin{equation}
+  \epsilon_i = \mathbb{E}\bigl[q(X_i)\bigr] = \int_0^\infty q(x)\,f_i(x)\,\mathrm{d}x.
+  \label{eq:f_expect}
+\end{equation}
+Áp dụng tích phân từng phần với $u=q(x)$ ($\mathrm{d}u=q'(x)\,\mathrm{d}x$) và $\mathrm{d}v=f_i(x)\,\mathrm{d}x$ ($v=F_i(x)$):
+\begin{equation}
+  \epsilon_i = \bigl[q(x)F_i(x)\bigr]_0^\infty - \int_0^\infty F_i(x)\,q'(x)\,\mathrm{d}x.
+\end{equation}
+Kiểm tra hai biên: tại $x=0^+$, $q(0^+)=1$ và $F_i(0)=0\Rightarrow q(0^+)F_i(0)=0$; tại $x\to\infty$, $F_i(x)\to 1$ còn đối số hàm $Q$ tiến ra $+\infty$ nên $q(x)\to 0\Rightarrow \lim_{x\to\infty}q(x)F_i(x)=0$. Vì $q(x)$ giảm chặt theo $x$, $-q'(x)>0$ trên $(0,\infty)$, ta thu được dạng tích phân CDF chuẩn tắc:
+\begin{equation}
+  \epsilon_i = \int_0^\infty F_i(x)\,\bigl[-q'(x)\bigr]\,\mathrm{d}x.
+  \label{eq:f_normalcdf}
+\end{equation}
+
+\subsubsection{Đổi biến tính số chính xác cao (Gauss--Legendre 128 nút)}
+Để tránh trải rộng miền tích phân khi tốc độ $r$ lớn ($\theta=2^r-1$ tăng theo hàm mũ), thực hiện phép đổi biến $t=\ln(1+x)\in(0,\infty)$ (tức $x=e^t-1=\mathrm{expm1}(t)$). Khi đó
+\begin{equation}
+  \log_2(1+x)-r = \frac{t - r\ln 2}{\ln 2},\qquad
+  V(x) = \frac{1 - e^{-2t}}{(\ln 2)^2}.
+\end{equation}
+Hệ số $\ln 2$ ở tử và mẫu triệt tiêu hoàn toàn, đưa đối số hàm $Q$ về dạng rất gọn:
+\begin{equation}
+  \xi(t) = \frac{\sqrt{k}\,(t - r\ln 2)}{\sqrt{1 - e^{-2t}}},\qquad
+  q(e^t-1) = Q\bigl(\xi(t)\bigr).
+\end{equation}
+Lấy đạo hàm theo $t$ (dùng $Q'(u) = -\frac{1}{\sqrt{2\pi}}e^{-u^2/2}$):
+\begin{align}
+  \xi'(t) &= \sqrt{k}\,\frac{(1 - e^{-2t}) - (t - r\ln 2)\,e^{-2t}}{(1 - e^{-2t})^{3/2}}, \label{eq:f_xiprime}\\
+  -q'(x)\,\mathrm{d}x &= -\frac{\mathrm{d}}{\mathrm{d}t}Q\bigl(\xi(t)\bigr)\,\mathrm{d}t
+                      = \frac{1}{\sqrt{2\pi}}e^{-\xi(t)^2/2}\,\xi'(t)\,\mathrm{d}t.
+\end{align}
+Do $e^{-\xi^2/2}$ tắt siêu nhanh, ta cắt miền tích phân về $[t_-,t_+]$ thỏa $\xi(t_-)=-12$ và $\xi(t_+)=+12$ (tìm bằng phương pháp Brent). Vì $0\le F_i(x)\le 1$, phần khối lượng bị cắt bỏ ở hai đuôi bị chặn tuyệt đối bởi
+\begin{equation}
+  \int_0^{t_-} + \int_{t_+}^\infty \le Q(12) + Q(12) = 2Q(12) \approx 3.55\times 10^{-33}.
+\end{equation}
+Sử dụng cầu phương Gauss--Legendre 128 nút trên $[t_-,t_+]$ đạt độ chính xác số học vượt $10^{-12}$ trên toàn dải SNR từ $-5$ đến $75$~dB.
+
+\section{Tuyến tính hóa Makki và chứng minh công thức đóng Eqs.~(11)--(12)}
+
+Để rút ra biểu thức giải tích đóng không còn tích phân hàm $Q$, khai triển tuyến tính $q(x)$ quanh điểm uốn $x=\theta=2^r-1$ (tại đó $\log_2(1+\theta)=r\Rightarrow q(\theta)=Q(0)=1/2$). Tính đạo hàm bậc nhất của $q(x)$ tại $x=\theta$:
+\begin{align}
+  \left.\frac{\mathrm{d}}{\mathrm{d}x}\left(\frac{\log_2(1+x)-r}{\sqrt{V(x)/k}}\right)\right|_{x=\theta}
+  &= \frac{\frac{1}{(1+\theta)\ln 2}}{\sqrt{\frac{1-(1+\theta)^{-2}}{k(\ln 2)^2}}}
+   = \frac{\sqrt{k}}{\sqrt{(1+\theta)^2 - 1}}
+   = \frac{\sqrt{k}}{\sqrt{2^{2r}-1}}.
+\end{align}
+Nhân với $Q'(0)=-1/\sqrt{2\pi}$ thu được độ dốc tại điểm uốn:
+\begin{equation}
+  q'(\theta) = -\frac{\sqrt{k}}{\sqrt{2\pi(2^{2r}-1)}} = -v\sqrt{k} = -\frac{1}{w},
+\end{equation}
+trong đó $v = \bigl[2\pi(2^{2r}-1)\bigr]^{-1/2}$ và $w = 1/(v\sqrt{k}) = \sqrt{2\pi(2^{2r}-1)/k}$. Hai giao điểm của tiếp tuyến $y = \frac{1}{2} - \frac{x-\theta}{w}$ với đường $y=1$ và $y=0$ lần lượt là $\rho_- = \theta - w/2$ và $\rho_+ = \theta + w/2$. Do đó hàm tuyến tính hóa từng khúc $\Phi(x)$ có dạng:
+\begin{equation}
+  \Phi(x) = \begin{cases}
+    1, & x \le \rho_-, \\
+    \dfrac{1}{2} - \dfrac{x-\theta}{w}, & \rho_- < x < \rho_+, \\[4pt]
+    0, & x \ge \rho_+.
+  \end{cases}
+  \label{eq:f_phi}
+\end{equation}
+
+\begin{notebox}{Phát hiện hiệu chỉnh \#2 — Lỗi in nhánh cuối của Eq.~(8) trong \cite{linh}}
+Trong phương trình (8) của \cite{linh}, nhánh thứ ba bị in là ``$0,\; \gamma_X \ge \rho_L$'' (trùng điều kiện với nhánh thứ nhất $\gamma_X\le\rho_L$). Theo bản chất tiếp tuyến cắt trục hoành tại cận trên, điều kiện đúng phải là $\gamma_X \ge \rho_H$ (tức $x\ge\rho_+$ như ở \eqref{eq:f_phi}).
+\end{notebox}
+
+Đặt cận dưới hiệu dụng $\tilde\rho_- = \max(0,\rho_-)$ để đảm bảo miền tích phân nằm hoàn toàn trong $[0,\infty)$ ngay cả khi $k$ rất nhỏ khiến $\rho_-<0$. Vì $-\Phi'(x)=1/w$ trên $(\tilde\rho_-,\rho_+)$ và bằng $0$ ở ngoài khoảng này, thay $q(x)\approx\Phi(x)$ vào \eqref{eq:f_normalcdf} cho:
+\begin{equation}
+  \epsilon_i^{\mathrm{lin}} = \frac{1}{w}\int_{\tilde\rho_-}^{\rho_+} F_i(x)\,\mathrm{d}x.
+  \label{eq:f_linear}
+\end{equation}
+
+\subsection{Dẫn xuất chi tiết công thức đóng chặng 1 (Eq.~(11))}
+
+Thay biểu thức khai triển nhị thức \eqref{eq:f_cdf1_binom} của $F_1(x)$ vào \eqref{eq:f_linear}:
+\begin{align}
+  \epsilon_1^{\mathrm{lin}}
+  &= \frac{1}{w}\int_{\tilde\rho_-}^{\rho_+} \sum_{n=1}^{p}(-1)^{n-1}\binom{p}{n}\bigl(1 - e^{-nx/\mu_1}\bigr)\,\mathrm{d}x \nonumber\\
+  &= \frac{1}{w}\sum_{n=1}^{p}(-1)^{n-1}\binom{p}{n}
+     \left[x + \frac{\mu_1}{n}e^{-nx/\mu_1}\right]_{\tilde\rho_-}^{\rho_+} \nonumber\\
+  &= \frac{\rho_+-\tilde\rho_-}{w}\underbrace{\sum_{n=1}^{p}(-1)^{n-1}\binom{p}{n}}_{=1}
+   + \frac{1}{w}\sum_{n=1}^{p}(-1)^{n-1}\binom{p}{n}\frac{\mu_1}{n}
+     \left(e^{-n\rho_+/\mu_1} - e^{-n\tilde\rho_-/\mu_1}\right).
+  \label{eq:f_closed1}
+\end{align}
+Khi $\rho_-\ge 0$ (luôn đúng với các cấu hình mặc định của \cite{linh}), $(\rho_+-\tilde\rho_-)/w = w/w = 1$, nên \eqref{eq:f_closed1} trùng khít (11) của \cite{linh}. Tuy nhiên về mặt tính toán số học trên dấu phẩy động 64-bit (\texttt{float64}), khi $p\ge 8$ và SNR cao ($\epsilon_1\sim 10^{-10}$), tổng đan dấu quanh $1$ chịu hiện tượng triệt tiêu chữ số cỡ $2^p\varepsilon_{\mathrm{mach}}\approx 10^{-13}$. Do đó trong mã nguồn, \eqref{eq:f_closed1} được cài trong \texttt{hop\_errors\_closed\_form} để kiểm chứng độc lập, còn khi vẽ đồ thị ở vùng đuôi sâu ta dùng cầu phương trực tiếp trên $(-\mathrm{expm1}(-x/\mu_1))^p$ để bảo toàn độ chính xác tuyệt đối.
+
+\subsection{Dẫn xuất chi tiết công thức đóng chặng 2 (Eq.~(12))}
+
+Thay \eqref{eq:f_cdf2} vào \eqref{eq:f_linear} và đổi thứ tự tổng hữu hạn với tích phân:
+\begin{align}
+  \epsilon_2^{\mathrm{lin}}
+  &= \frac{1}{w}\int_{\tilde\rho_-}^{\rho_+}\!\left[1 - e^{-x/\mu_2}\sum_{m=1}^{M}\frac{(x/\mu_2)^{m-1}}{(m-1)!}\right]\mathrm{d}x \nonumber\\
+  &= \frac{\rho_+-\tilde\rho_-}{w}
+   - \frac{1}{w}\sum_{m=1}^{M}\frac{1}{(m-1)!}\int_{\tilde\rho_-}^{\rho_+}\!
+     \left(\frac{x}{\mu_2}\right)^{m-1} e^{-x/\mu_2}\,\mathrm{d}x.
+\end{align}
+Thực hiện phép đổi biến $u = x/\mu_2 \implies \mathrm{d}x = \mu_2\,\mathrm{d}u$, cận tích phân chuyển từ $[\tilde\rho_-,\rho_+]$ sang $[\tilde\rho_-/\mu_2,\rho_+/\mu_2]$:
+\begin{align}
+  \epsilon_2^{\mathrm{lin}}
+  &= \frac{\rho_+-\tilde\rho_-}{w}
+   - \frac{\mu_2}{w}\sum_{m=1}^{M}\frac{1}{(m-1)!}\int_{\tilde\rho_-/\mu_2}^{\rho_+/\mu_2} u^{m-1}e^{-u}\,\mathrm{d}u \nonumber\\
+  &= \frac{\rho_+-\tilde\rho_-}{w}
+   - \frac{\mu_2}{w}\sum_{m=1}^{M}\frac{\gamma_\ell(m,\rho_+/\mu_2)-\gamma_\ell(m,\tilde\rho_-/\mu_2)}{(m-1)!} \nonumber\\
+  &= \frac{\rho_+-\tilde\rho_-}{w}
+   - \frac{\mu_2}{w}\sum_{m=1}^{M}\Bigl[P\bigl(m,\rho_+/\mu_2\bigr) - P\bigl(m,\tilde\rho_-/\mu_2\bigr)\Bigr],
+  \label{eq:f_closed2}
+\end{align}
+trong đó $P(m,z)=\gamma_\ell(m,z)/\Gamma(m)$ là hàm Gamma không đầy đủ chuẩn hóa (tính bằng hàm \texttt{gammainc} của \texttt{scipy.special}). Khi $\rho_-\ge 0$, \eqref{eq:f_closed2} khôi phục chính xác (12) của \cite{linh}.
+
+\section{Quy tắc ghép lỗi đầu cuối SDF, FDF (XOR) và mô hình gói \texorpdfstring{$\beta$}{β} bit}
+
+\begin{proposition}[BLER đầu cuối của SDF và FDF]
+Vì hai chặng độc lập thống kê dưới PRS, BLER đầu cuối của giao thức SDF \cite{khafagy} và quy tắc FDF theo (14) của \cite{linh} lần lượt là:
+\begin{align}
+  \epsilon_{\mathrm{SDF}} &= \epsilon_1 + (1-\epsilon_1)\epsilon_2, \label{eq:f_sdf}\\
+  \epsilon_{\mathrm{FDF,XOR}} &= \epsilon_1(1-\epsilon_2) + (1-\epsilon_1)\epsilon_2. \label{eq:f_fdf}
+\end{align}
+\end{proposition}
+
+\begin{proof}
+Gọi $E_1, E_2$ lần lượt là biến cố giải mã lỗi ở chặng 1 và chặng 2, với $\Pr(E_1)=\epsilon_1$, $\Pr(E_2)=\epsilon_2$ và $E_1 \perp E_2$. Với SDF, relay chỉ phát khi $E_1^c$ xảy ra, nên gói lỗi đầu cuối khi $E_1 \cup (E_1^c \cap E_2)$. Vì hai biến cố xung khắc, $\Pr(E_{\mathrm{SDF}})=\epsilon_1+(1-\epsilon_1)\epsilon_2$. Với quy tắc FDF trong (14) của \cite{linh}, lỗi đầu cuối được tính bằng biến cố đối xứng (XOR) $(E_1\cap E_2^c)\cup(E_1^c\cap E_2)$, cho trực tiếp \eqref{eq:f_fdf}.
+\end{proof}
+
+\begin{notebox}{Phát hiện hiệu chỉnh \#3 — Hành vi của quy tắc FDF (XOR) ở vùng SNR thấp (Eq.~(14) của \cite{linh})}
+Hiệu giữa hai biểu thức là $\epsilon_{\mathrm{SDF}}-\epsilon_{\mathrm{FDF,XOR}}=\epsilon_1\epsilon_2$. Ở vùng SNR rất thấp khi cả hai chặng đều hỏng gần như chắc chắn ($\epsilon_1,\epsilon_2\to 1$), công thức XOR \eqref{eq:f_fdf} lại tụt về $0$ vì giả định ngầm hai lần giải mã sai sẽ hoàn nguyên gói gốc (chỉ đúng với bit đơn 1 bit!). Với gói dữ liệu dài $\beta$ bit có $2^\beta$ thông điệp phân biệt, nếu chặng 1 giải sai sang một từ mã $\hat m\ne m$ và chặng 2 tiếp tục giải sai chọn đều một trong $2^\beta-1$ từ khác $\hat m$, xác suất vô tình trùng lại $m$ chỉ là $1/(2^\beta-1)$, dẫn tới BLER vật lý:
+\begin{equation*}
+  \epsilon_{\mathrm{FDF,phys}} = \epsilon_1(1-\epsilon_2) + (1-\epsilon_1)\epsilon_2 + \epsilon_1\epsilon_2\left(1-\frac{1}{2^\beta-1}\right)
+  = \epsilon_{\mathrm{SDF}} - \frac{\epsilon_1\epsilon_2}{2^\beta-1}.
+\end{equation*}
+Với $\beta=256$ bit, $1/(2^{256}-1)\approx 10^{-77}$, nghĩa là FDF vật lý thực tế trùng hoàn toàn với SDF. Trong đồ án, \eqref{eq:f_fdf} được giữ lại để đối chiếu chính xác các đường cong gốc của \cite{linh}, còn \eqref{eq:f_sdf} được dùng làm chuẩn đo độ tin cậy gói và độ trễ URLLC.
+\end{notebox}
+
+\section{Phân tích tiệm cận ở vùng SNR cao và bậc phân tập}
+
+Để rút ra bản chất suy giảm BLER theo $\bar\gamma$ và xây dựng hàm mục tiêu lồi cho bài toán tối ưu, ta dẫn xuất hai biểu thức tiệm cận khi $\bar\gamma\to\infty$ ($\mu_1,\mu_2\to\infty$).
+
+\subsection{Cách tiếp cận 1: Khai triển vô cùng bé tích phân (Eqs.~(15)--(19))}
+Khi $x/\mu_1\to 0$, áp dụng khai triển Maclaurin $1-e^{-u} = u - \frac{u^2}{2}+\cdots \sim u$ vào \eqref{eq:f_cdf1_compact} được $F_1(x)\approx (x/\mu_1)^p$. Thay vào \eqref{eq:f_linear}:
+\begin{equation}
+  \tilde\epsilon_1^{(1)} = \frac{1}{w}\int_{\tilde\rho_-}^{\rho_+}\!\left(\frac{x}{\mu_1}\right)^p\mathrm{d}x
+  = \frac{\rho_+^{p+1} - \tilde\rho_-^{p+1}}{w(p+1)\mu_1^p} = \frac{A_p}{\mu_1^p}.
+  \label{eq:f_asym1_h1}
+\end{equation}
+Tương tự cho chặng 2, thay \eqref{eq:f_gammainc_series} vào \eqref{eq:f_cdf2} được $F_2(x)\approx \frac{(x/\mu_2)^M}{M\,\Gamma(M)} = \frac{1}{M!}\left(\frac{x}{\mu_2}\right)^M$, rồi tích phân trên $[\tilde\rho_-,\rho_+]$:
+\begin{equation}
+  \tilde\epsilon_2^{(1)} = \frac{1}{w\,M!}\int_{\tilde\rho_-}^{\rho_+}\!\left(\frac{x}{\mu_2}\right)^M\mathrm{d}x
+  = \frac{\rho_+^{M+1} - \tilde\rho_-^{M+1}}{w\,M!(M+1)\mu_2^M} = \frac{A_M}{M!\,\mu_2^M},
+  \label{eq:f_asym1_h2}
+\end{equation}
+với mômen chuẩn hóa $A_j = \bigl(\rho_+^{j+1}-\tilde\rho_-^{j+1}\bigr)/\bigl[w(j+1)\bigr]$. Ở SNR cao, tích $\tilde\epsilon_1^{(1)}\tilde\epsilon_2^{(1)}=\mathcal{O}(\bar\gamma^{-(p+M)})$ tắt nhanh hơn cả hai số hạng đơn lẻ nên cả SDF lẫn FDF đều tiệm cận về
+\begin{equation}
+  \tilde\epsilon_{\mathrm{e2e}}^{(1)} = \tilde\epsilon_1^{(1)} + \tilde\epsilon_2^{(1)}
+  = \frac{A_p}{\mu_1^p} + \frac{A_M}{M!\,\mu_2^M}.
+  \label{eq:f_asym1}
+\end{equation}
+
+\subsection{Cách tiếp cận 2: Xấp xỉ tích phân Riemann bậc nhất (Eqs.~(20)--(22))}
+Khi $k\ge 100$~CU, khoảng tích phân $w=\rho_+-\rho_-$ hẹp quanh trung điểm $\theta=(\rho_-+\rho_+)/2$. Áp dụng quy tắc trung điểm Riemann $\int_{\rho_-}^{\rho_+} F_i(x)\,\mathrm{d}x \approx (\rho_+-\rho_-)F_i(\theta) = w\,F_i(\theta)$ cho $\epsilon_i^{\mathrm{lin}}\approx F_i(\theta)$ (tương đương thay $A_j\approx\theta^j$). Ở vùng SNR cao:
+\begin{equation}
+  \tilde\epsilon_{\mathrm{e2e}}^{(2)}
+  = \left(\frac{\theta}{\mu_1}\right)^p + \frac{1}{M!}\left(\frac{\theta}{\mu_2}\right)^M.
+  \label{eq:f_asym2}
+\end{equation}
+
+\subsection{Chứng minh bậc phân tập của hệ thống}
+
+\begin{proposition}[Bậc phân tập đầu cuối]\label{prop:f_diversity}
+Với cấu hình cố định $\phi,s\in(0,1)$, bậc phân tập của mạng chuyển tiếp hai chặng TAS/PRS/MRC theo cả hai phép tiệm cận \eqref{eq:f_asym1} và \eqref{eq:f_asym2} đều bằng
+\begin{equation}
+  \Theta = -\lim_{\bar\gamma\to\infty}\frac{\ln\epsilon_{\mathrm{e2e}}}{\ln\bar\gamma} = \min(TN, M).
+  \label{eq:f_diversity}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Thay \eqref{eq:f_means} vào \eqref{eq:f_asym1} ta viết $\tilde\epsilon_{\mathrm{e2e}}^{(1)} = \varsigma_1\bar\gamma^{-p} + \varsigma_2\bar\gamma^{-M}$, trong đó $\varsigma_1 = A_p(\phi d_1^{-\eta})^{-p}>0$ và $\varsigma_2 = A_M\bigl[M!((1-\phi)d_2^{-\eta})^M\bigr]^{-1}>0$ là hai hằng số dương không phụ thuộc $\bar\gamma$. Đặt $d_{\min}=\min(p,M)$ rồi rút nhân tử $\bar\gamma^{-d_{\min}}$ ra ngoài dấu logarit:
+\begin{align}
+  \Theta &= -\lim_{\bar\gamma\to\infty}\frac{\ln\!\left[\bar\gamma^{-d_{\min}}\left(\varsigma_1\bar\gamma^{-(p-d_{\min})} + \varsigma_2\bar\gamma^{-(M-d_{\min})}\right)\right]}{\ln\bar\gamma} \nonumber\\
+         &= d_{\min} - \lim_{\bar\gamma\to\infty}\frac{\ln\!\left(\varsigma_1\bar\gamma^{-(p-d_{\min})} + \varsigma_2\bar\gamma^{-(M-d_{\min})}\right)}{\ln\bar\gamma}.
+\end{align}
+Xét ba trường hợp: (i) nếu $p<M$, số hạng trong ngoặc tiến tới $\varsigma_1>0$; (ii) nếu $M<p$, tiến tới $\varsigma_2>0$; (iii) nếu $p=M$, bằng $\varsigma_1+\varsigma_2>0$. Trong cả ba trường hợp, tử số tiến tới một hằng số hữu hạn trong khi mẫu số $\ln\bar\gamma\to\infty$, nên giới hạn thứ hai bằng $0$. Do đó $\Theta=d_{\min}=\min(TN,M)$. Chứng minh cho \eqref{eq:f_asym2} hoàn toàn tương tự bằng cách thay $A_j$ bởi $\theta^j$.
+\end{proof}
+
+\section{Độ trễ đầu cuối và thông lượng hữu ích (Goodput)}
+
+Giả sử thời gian giải mã gói dài $k$ CU là $L(k)=\alpha k$, với $\alpha>0$ là hệ số trễ giải mã \cite{makki2018}. Mỗi chặng truyền hoàn chỉnh tốn tổng cộng $k+L(k)=(1+\alpha)k$ CU. Theo giao thức SDF:
+\begin{itemize}
+  \item Chặng 1 ($S\to R_b$) luôn diễn ra với xác suất 1, đóng góp trễ $(1+\alpha)k$;
+  \item Chặng 2 ($R_b\to D$) chỉ diễn ra khi relay giải mã thành công chặng 1 (xác suất $1-\epsilon_1$), đóng góp trễ kỳ vọng $(1+\alpha)k(1-\epsilon_1)$.
+\end{itemize}
+Cộng hai thành phần cho kỳ vọng độ trễ đầu cuối (đơn vị CU) và thông lượng hữu ích Goodput (đơn vị bit/CU) \cite{makki2019,linh}:
+\begin{align}
+  \tau &= \underbrace{(1+\alpha)k}_{\text{Trễ chặng 1}} + \underbrace{(1+\alpha)k(1-\epsilon_1)}_{\text{Trễ kỳ vọng chặng 2}}
+        = (1+\alpha)k(2-\epsilon_1), \label{eq:f_delay}\\
+  g &= \frac{\beta(1-\epsilon_{\mathrm{SDF}})}{\tau}. \label{eq:f_goodput}
+\end{align}
+Với FDF (relay luôn chuyển tiếp), độ trễ là hằng số $\tau_{\mathrm{FDF}}=2(1+\alpha)k$.
+
+\begin{notebox}{Phát hiện hiệu chỉnh \#4 — Đảo vị trí nhãn ngoặc ôm ở Eq.~(30) trong \cite{linh}}
+Trong phương trình (30) của \cite{linh}, biểu thức cuối cùng $(k+L(k))(2-\bar\varepsilon_{SR_b})$ là chính xác, nhưng hai chú thích dưới ngoặc ôm bị đảo vị trí: số hạng $(k+L(k))(1-\bar\varepsilon_{SR_b})$ bị ghi là ``\textit{First hop delay}'' còn $k+L(k)$ lại bị ghi là ``\textit{Second hop delay}''. Theo luồng truyền vật lý của SDF, chặng 1 luôn phát nên có trễ $k+L(k)$, còn chặng 2 mới phụ thuộc vào xác suất giải mã thành công $(1-\bar\varepsilon_{SR_b})$.
+\end{notebox}
+
+\section{Bài toán tối ưu phân bổ công suất (PA) và vị trí relay (RL)}
+
+Thay \eqref{eq:f_means} vào hàm tiệm cận Riemann \eqref{eq:f_asym2} cho hàm mục tiêu tối ưu ở vùng URLLC theo biến vật lý $(P_S,P_{R_b},d_1,d_2)$ và biến chuẩn hóa $(\phi,s)=(P_S/P_0,d_1/D)$:
+\begin{align}
+  J(P_S,P_{R_b},d_1,d_2) &= \left(\frac{\theta\sigma^2 d_1^\eta}{P_S}\right)^p
+  + \frac{1}{M!}\left(\frac{\theta\sigma^2 d_2^\eta}{P_{R_b}}\right)^M \nonumber\\
+  \equiv\; J(\phi,s) &= \left[\frac{\theta(Ds)^\eta}{\phi\bar\gamma}\right]^p
+  + \frac{1}{M!}\left[\frac{\theta[D(1-s)]^\eta}{(1-\phi)\bar\gamma}\right]^M.
+  \label{eq:f_obj}
+\end{align}
+
+\subsection{Tối ưu phân bổ công suất (PA)}
+
+Cố định $(d_1,d_2)$, xét bài toán $\min_{P_S,P_{R_b}>0} J(P_S,P_{R_b})$ thỏa ràng buộc $P_S+P_{R_b}\le P_0$.
+
+\begin{proposition}[Tính lồi chặt của bài toán PA]
+Hàm mục tiêu $J(P_S,P_{R_b})$ lồi chặt trên miền $P_S,P_{R_b}>0$, do đó bài toán PA có nghiệm tối ưu toàn cục duy nhất xác định bởi điều kiện KKT.
+\end{proposition}
+
+\begin{proof}
+Tính trực tiếp ma trận Hessian $2\times 2$ của $J$ theo $\mathbf{P}=(P_S,P_{R_b})$:
+\begin{equation}
+  \mathbf{H}(\mathbf{P}) = \begin{bmatrix}
+    \dfrac{\partial^2 J}{\partial P_S^2} & \dfrac{\partial^2 J}{\partial P_S\partial P_{R_b}} \\[10pt]
+    \dfrac{\partial^2 J}{\partial P_{R_b}\partial P_S} & \dfrac{\partial^2 J}{\partial P_{R_b}^2}
+  \end{bmatrix},
+\end{equation}
+với các phần tử:
+\begin{align}
+  \frac{\partial^2 J}{\partial P_S\partial P_{R_b}} &= \frac{\partial^2 J}{\partial P_{R_b}\partial P_S} = 0, \\
+  \frac{\partial^2 J}{\partial P_S^2} &= p(p+1)\frac{(\theta\sigma^2 d_1^\eta)^p}{P_S^{p+2}} > 0, \label{eq:f_hess_ps}\\
+  \frac{\partial^2 J}{\partial P_{R_b}^2} &= \frac{M(M+1)}{M!}\frac{(\theta\sigma^2 d_2^\eta)^M}{P_{R_b}^{M+2}} > 0. \label{eq:f_hess_pr}
+\end{align}
+Ma trận Hessian là ma trận đường chéo có mọi phần tử đường chéo dương chặt, nên $\mathbf{H}(\mathbf{P})\succ 0$. Kết hợp tập ràng buộc tuyến tính lồi suy ra bài toán tối ưu lồi chặt.
+\end{proof}
+
+\begin{notebox}{Phát hiện hiệu chỉnh \#5 — Lỗi in khoảng cách ở Eq.~(38) trong \cite{linh}}
+Trong phương trình (38) của \cite{linh}, đạo hàm bậc hai theo công suất relay $\partial^2 \tilde\varepsilon_{\mathrm{e2e}}/\partial P_{R_b}^2$ bị in nhầm thành $(\theta\sigma^2 d_1^\eta)^M$ thay vì $(\theta\sigma^2 d_2^\eta)^M$ như ở \eqref{eq:f_hess_pr} (chặng 2 có khoảng cách $d_2$, không phải $d_1$).
+\end{notebox}
+
+Vì $J$ giảm chặt theo $P_S$ và $P_{R_b}$, ràng buộc đạt dấu bằng $P_S^*+P_{R_b}^*=P_0$. Lập hàm Lagrange $\mathcal{L}_1(P_S,P_{R_b},\psi_1) = J(P_S,P_{R_b}) - \psi_1(P_S+P_{R_b}-P_0)$ và đặt các đạo hàm riêng bằng $0$:
+\begin{equation}
+  \begin{cases}
+    \dfrac{\partial\mathcal{L}_1}{\partial P_S} = -p\dfrac{(\theta\sigma^2 d_1^\eta)^p}{P_S^{p+1}} - \psi_1 = 0, \\[9pt]
+    \dfrac{\partial\mathcal{L}_1}{\partial P_{R_b}} = -\dfrac{M}{M!}\dfrac{(\theta\sigma^2 d_2^\eta)^M}{P_{R_b}^{M+1}} - \psi_1 = 0, \\[9pt]
+    P_S + P_{R_b} = P_0.
+  \end{cases}
+\end{equation}
+Khử nhân tử $\psi_1$ giữa hai phương trình đầu rút ra $P_{R_b}$ theo $P_S$, rồi chia hai vế cho $P_0$ theo biến chuẩn hóa $\phi=P_S/P_0$ thu được phương trình phi tuyến một ẩn (tương đương (42) của \cite{linh}):
+\begin{equation}
+  g_{\mathrm{PA}}(\phi) = \phi + Z_1\,\phi^{\frac{p+1}{M+1}} - 1 = 0,
+  \qquad Z_1 = \left[\frac{M(\theta d_2^\eta/\bar\gamma)^M}{p\,M!\,(\theta d_1^\eta/\bar\gamma)^p}\right]^{\frac{1}{M+1}} > 0.
+  \label{eq:f_pa_eq}
+\end{equation}
+Vì $g_{\mathrm{PA}}(0)=-1<0$, $g_{\mathrm{PA}}(1)=Z_1>0$ và $g'_{\mathrm{PA}}(\phi)=1+Z_1\frac{p+1}{M+1}\phi^{\frac{p-M}{M+1}}>0$ trên $(0,1)$, phương trình có nghiệm duy nhất $\phi^*\in(0,1)$. Đặc biệt khi $p=TN=M$, số mũ bằng $1$ và $\bar\gamma$ tự triệt tiêu, cho nghiệm đóng độc lập SNR (Remark~3, Eq.~(47) của \cite{linh}):
+\begin{equation}
+  \phi^* = \left[1 + \left(\frac{1}{M!}\right)^{\frac{1}{M+1}}\!\left(\frac{d_2}{d_1}\right)^{\frac{\eta M}{M+1}}\right]^{-1},
+  \qquad P_S^* = \phi^* P_0,\quad P_{R_b}^* = (1-\phi^*)P_0.
+  \label{eq:f_pa_closed}
+\end{equation}
+
+\subsection{Tối ưu vị trí relay (RL) và hiệu chỉnh tọa độ tuyến tính}
+
+Cố định công suất $(P_S,P_{R_b})$, bài toán RL giải $\min_{d_1,d_2>0} J(d_1,d_2)$ thỏa $d_1+d_2=D$. Với mọi $\eta>1$, ta có $\partial^2 J/\partial d_1^2 \propto p\eta(p\eta-1)d_1^{p\eta-2}>0$, $\partial^2 J/\partial d_2^2 \propto M\eta(M\eta-1)d_2^{M\eta-2}>0$ và đạo hàm chéo bằng $0$, nên bài toán lồi chặt. Từ hàm Lagrange $\mathcal{L}_2 = J(d_1,d_2) - \psi_2(d_1+d_2-D)$, điều kiện KKT cho
+\begin{equation}
+  p\eta\frac{(\theta\sigma^2)^p}{P_S^p}d_1^{p\eta-1}
+  = \frac{M\eta}{M!}\frac{(\theta\sigma^2)^M}{P_{R_b}^M}d_2^{M\eta-1} = \psi_2,\qquad d_1+d_2=D.
+\end{equation}
+Biến đổi theo vị trí chuẩn hóa $s=d_1/D$ dẫn tới phương trình đơn điệu duy nhất (tương ứng (53) của \cite{linh}):
+\begin{equation}
+  g_{\mathrm{RL}}(s) = s + Z_2\,s^{\frac{p\eta-1}{M\eta-1}} - 1 = 0,
+  \qquad Z_2 = \left[\frac{p\,M!\,(\theta D^\eta/(\phi\bar\gamma))^p}{M\,(\theta D^\eta/((1-\phi)\bar\gamma))^M}\right]^{\frac{1}{M\eta-1}} > 0.
+  \label{eq:f_rl_eq}
+\end{equation}
+Khi $p=TN=M$, nghiệm đóng độc lập SNR (Remark~4, Eq.~(55) của \cite{linh}) là:
+\begin{equation}
+  s^* = \left[1 + (M!)^{\frac{1}{M\eta-1}}\!\left(\frac{1-\phi}{\phi}\right)^{\frac{M}{M\eta-1}}\right]^{-1},
+  \qquad d_1^* = s^* D,\quad d_2^* = (1-s^*)D.
+  \label{eq:f_rl_closed}
+\end{equation}
+
+\begin{notebox}{Phát hiện hiệu chỉnh \#6 — Ma trận tọa độ hạng 2 không khả nghịch ở Eq.~(58) trong \cite{linh}}
+Ở Remark~5 của \cite{linh}, bài báo viết hệ phương trình xác định tọa độ tuyến tính $\mathbf{A}\mathbf{x}=\mathbf{b}$ với $\mathbf{x}=[x_S^*,x_R^*,x_D^*]^{\mathsf{T}}$, $\mathbf{b}=[d_1^*,d_2^*,-D]^{\mathsf{T}}$ và
+\begin{equation*}
+  \mathbf{A} = \begin{bmatrix} -1 & 1 & 0 \\ 0 & -1 & 1 \\ 1 & 0 & -1 \end{bmatrix},
+\end{equation*}
+rồi viết ``\textit{Because all row vectors of $\mathbf{A}$ are linearly independent, the determinant of $\mathbf{A}$ becomes zero, which implies that the inverse of $\mathbf{A}$ exists}''. Về mặt đại số tuyến tính, cộng ba hàng của $\mathbf{A}$ lại cho đúng vector $\mathbf{0}$ (hàng $3 = -(\text{hàng }1 + \text{hàng }2)$), nên các hàng \textbf{phụ thuộc tuyến tính}, $\operatorname{rank}(\mathbf{A})=2<3$, $\det(\mathbf{A})=0$, và \textbf{ma trận nghịch đảo $\mathbf{A}^{-1}$ không tồn tại}. Nguyên nhân hình học rất rõ: chỉ biết khoảng cách tương đối $d_1^*, d_2^*$ thì hệ bất biến dưới phép tịnh tiến cả ba nút. Khi cố định tọa độ nguồn $\mathbf{x}_S$ và đích $\mathbf{x}_D$, tọa độ relay tối ưu trên đoạn thẳng được xác định trực tiếp bởi phép nội suy:
+\begin{equation*}
+  \mathbf{x}_R^* = \mathbf{x}_S + s^*(\mathbf{x}_D - \mathbf{x}_S).
+\end{equation*}
+\end{notebox}
+
+\section{Chứng minh toán học của ba hướng mở rộng mới}
+
+\subsection{Mở rộng 1: Định lý tối ưu đồng thời công suất và vị trí (Joint PA--RL)}
+
+Bài báo gốc \cite{linh} chỉ tối ưu riêng lẻ $\phi$ hoặc $s$. Khi được phép quy hoạch đồng thời cả hai biến $(\phi,s)\in(0,1)^2$, ta chứng minh định lý hoàn toàn mới sau:
+
+\begin{theorem}[Lồi chặt đồng thời và đẳng thức $\phi^*=s^*$]\label{thm:f_joint}
+Xét bài toán $\min_{(\phi,s)\in(0,1)^2} J(\phi,s)$ với $J(\phi,s)$ cho bởi \eqref{eq:f_obj}. Nếu hệ số suy hao thỏa điều kiện
+\begin{equation}
+  (\eta - 1)\min(TN, M) > 1,
+  \label{eq:f_joint_cond}
+\end{equation}
+thì $J(\phi,s)$ \textbf{lồi chặt đồng thời} trên toàn bộ miền mở $(0,1)^2$, và nghiệm tối ưu toàn cục duy nhất $(\phi^*,s^*)$ luôn thỏa đẳng thức đối xứng
+\begin{equation}
+  \phi^* = s^*,
+  \label{eq:f_phi_eq_s}
+\end{equation}
+trong đó $s^*$ là nghiệm duy nhất của phương trình đơn điệu một ẩn
+\begin{equation}
+  g_{\mathrm{J}}(s) = s + Z_3\,s^{\frac{(\eta-1)p - 1}{(\eta-1)M - 1}} - 1 = 0,
+  \qquad Z_3 = \left[\frac{p\,M!\,(\theta D^\eta/\bar\gamma)^p}{M\,(\theta D^\eta/\bar\gamma)^M}\right]^{\frac{1}{(\eta-1)M-1}}.
+  \label{eq:f_joint_eq}
+\end{equation}
+Đặc biệt, khi $p=TN=M$, nghiệm tối ưu đồng thời có dạng đóng độc lập SNR:
+\begin{equation}
+  \phi^* = s^* = \left[1 + (M!)^{\frac{1}{(\eta-1)M - 1}}\right]^{-1}.
+  \label{eq:f_joint_closed}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Phân tích $J(\phi,s)=\hat c_1 f_p(\phi,s) + \hat c_2 f_M(1-\phi,1-s)$ với $\hat c_1=(\theta D^\eta/\bar\gamma)^p>0$, $\hat c_2=(\theta D^\eta/\bar\gamma)^M/M!>0$ và hàm thành phần $f_q(u,v)=v^{\eta q}u^{-q}$ trên $(0,1)^2$. Tính các đạo hàm riêng bậc hai của $f_q$:
+\begin{align}
+  \frac{\partial^2 f_q}{\partial u^2} &= q(q+1)\,v^{\eta q}u^{-q-2} > 0, \\
+  \frac{\partial^2 f_q}{\partial v^2} &= \eta q(\eta q-1)\,v^{\eta q-2}u^{-q} > 0, \\
+  \frac{\partial^2 f_q}{\partial u\partial v} &= -\eta q^2\,v^{\eta q-1}u^{-q-1}.
+\end{align}
+Tính định thức ma trận Hessian $2\times 2$ của $f_q$:
+\begin{align}
+  \det\mathbf{H}(f_q)
+  &= \frac{\partial^2 f_q}{\partial u^2}\frac{\partial^2 f_q}{\partial v^2} - \left(\frac{\partial^2 f_q}{\partial u\partial v}\right)^2 \nonumber\\
+  &= q^2 v^{2\eta q-2}u^{-2q-2}\Bigl[\eta(q+1)(\eta q - 1) - \eta^2 q^2\Bigr] \nonumber\\
+  &= \eta q^2 v^{2\eta q-2}u^{-2q-2}\Bigl[\eta q^2 + \eta q - q - 1 - \eta q^2\Bigr] \nonumber\\
+  &= \eta q^2 v^{2\eta q-2}u^{-2q-2}\bigl[(\eta - 1)q - 1\bigr].
+\end{align}
+Theo tiêu chuẩn Sylvester, $\mathbf{H}(f_q)\succ 0$ khi và chỉ khi $(\eta-1)q>1$. Dưới điều kiện \eqref{eq:f_joint_cond}, cả $f_p(\phi,s)$ và $f_M(1-\phi,1-s)$ (qua ánh xạ affine bảo toàn tính lồi) đều lồi chặt trên $(0,1)^2$, suy ra tổng dương $J(\phi,s)$ lồi chặt toàn cục.
+
+Đặt $A=\hat c_1 s^{\eta p}\phi^{-p}>0$ và $B=\hat c_2(1-s)^{\eta M}(1-\phi)^{-M}>0$. Điều kiện dừng bậc nhất $\nabla J(\phi^*,s^*)=\mathbf{0}$ trở thành:
+\begin{equation}
+  \begin{cases}
+    \dfrac{\partial J}{\partial\phi} = -\dfrac{pA}{\phi^*} + \dfrac{MB}{1-\phi^*} = 0
+    \iff \dfrac{pA}{MB} = \dfrac{\phi^*}{1-\phi^*}, \\[10pt]
+    \dfrac{\partial J}{\partial s} = \dfrac{\eta pA}{s^*} - \dfrac{\eta MB}{1-s^*} = 0
+    \iff \dfrac{pA}{MB} = \dfrac{s^*}{1-s^*}.
+  \end{cases}
+\end{equation}
+Cân bằng hai vế phải cho $\frac{\phi^*}{1-\phi^*}=\frac{s^*}{1-s^*}\iff \phi^*=s^*$. Thay $\phi=s$ vào $J(\phi,s)$ thu hàm một biến $J(s,s)=\hat c_1 s^{(\eta-1)p}+\hat c_2(1-s)^{(\eta-1)M}$; đặt đạo hàm theo $s$ bằng $0$ cho $p\hat c_1 (s^*)^{(\eta-1)p-1} = M\hat c_2(1-s^*)^{(\eta-1)M-1}$, khai căn bậc $(\eta-1)M-1>0$ rút ra ngay \eqref{eq:f_joint_eq}, và khi $p=M$ cho \eqref{eq:f_joint_closed}.
+\end{proof}
+
+Với $\eta=3$, điều kiện \eqref{eq:f_joint_cond} trở thành $2\min(TN,M)>1$, luôn thỏa mãn với mọi $T,N,M\ge 1$. Đáng chú ý là cả ba bài toán PA \eqref{eq:f_pa_eq}, RL \eqref{eq:f_rl_eq} và Joint PA--RL \eqref{eq:f_joint_eq} đều quy về đúng một dạng phương trình đơn điệu $u+Zu^\kappa-1=0$ trên $(0,1)$, giải thống nhất bằng phương pháp Newton--Raphson bậc hai trong Chương~4.
+
+\subsection{Mở rộng 2: Giải tích bộ thu SC tại đích và CSI lỗi thời ở PRS}\label{sec:f_ext2}
+
+\subsubsection{Kết hợp chọn lọc SC tại đích}
+Nếu đích chỉ dùng 1 chuỗi RF theo cơ chế SC thay cho MRC, $X_2^{\mathrm{SC}}=\max_{m=1,\dots,M}\gamma_{R_b D_m}$ có CDF:
+\begin{equation}
+  F_2^{\mathrm{SC}}(x) = \bigl[1-\exp(-x/\mu_2)\bigr]^M
+  \;\underset{x/\mu_2\to 0}{\sim}\; \left(\frac{x}{\mu_2}\right)^M.
+  \label{eq:f_cdf_sc}
+\end{equation}
+So với $F_2^{\mathrm{MRC}}(x)\sim \frac{1}{M!}(x/\mu_2)^M$, SC giữ nguyên bậc phân tập $\min(TN,M)$, nhưng khi chặng 2 thống trị ($M<TN$), BLER tăng gấp $M!$ lần. Để cân bằng $(x/\mu_2^{\mathrm{SC}})^M = \frac{1}{M!}(x/\mu_2^{\mathrm{MRC}})^M$, SNR của SC phải cao hơn MRC đúng hệ số $(M!)^{1/M}$, tương đương tổn hao theo thang dB:
+\begin{equation}
+  \Delta_{\mathrm{SC/MRC}} = 10\log_{10}\!\bigl[(M!)^{1/M}\bigr] = \frac{10}{M}\log_{10}(M!)\quad\text{(dB)}.
+  \label{eq:f_sc_gap}
+\end{equation}
+Cụ thể: với $M=2$, $\Delta=1.505$~dB; với $M=3$, $\Delta=2.594$~dB; với $M=4$, $\Delta=3.451$~dB.
+
+\subsubsection{CSI lỗi thời (Outdated CSI) trong bước chọn relay PRS}
+Trong thực tế có trễ phản hồi $T_d$ và dịch Doppler cực đại $f_D$, hệ số kênh thực tế tại thời điểm phát $h_{t^*,b}$ liên hệ với kênh ước lượng tại thời điểm chọn $\hat h_{t^*,b}$ theo mô hình Gauss tương quan \cite{suraweera}:
+\begin{equation}
+  h_{t^*,b} = \sqrt{\rho}\,\hat h_{t^*,b} + \sqrt{1-\rho}\,e,
+  \qquad e\sim\mathcal{CN}(0,\Omega_1),\quad \rho = J_0^2(2\pi f_D T_d)\in[0,1].
+  \label{eq:f_outdated}
+\end{equation}
+Cho trước SNR cực đại ước lượng $\hat X_1 = y$ với mật độ từ \eqref{eq:f_pdf1} khai triển nhị thức:
+\begin{equation}
+  f_{\hat X_1}(y) = \frac{p}{\mu_1}\sum_{n=0}^{p-1}(-1)^n\binom{p-1}{n}\exp\!\left(-\frac{(n+1)y}{\mu_1}\right).
+\end{equation}
+Vì $h_{t^*,b}\mid\hat h_{t^*,b} \sim \mathcal{CN}\bigl(\sqrt{\rho}\hat h_{t^*,b},(1-\rho)\Omega_1\bigr)$, SNR thực tế $X_1^{\mathrm{out}}=P_S|h_{t^*,b}|^2/\sigma^2$ cho trước $\hat X_1=y$ tuân theo phân bố chi bình phương không tâm 2 bậc tự do có biến đổi Laplace có điều kiện:
+\begin{equation}
+  \mathcal{L}_{X_1^{\mathrm{out}}|y}(\zeta)
+  = \frac{1}{1+\zeta(1-\rho)\mu_1}\exp\!\left(-\frac{\zeta\rho y}{1+\zeta(1-\rho)\mu_1}\right).
+\end{equation}
+Lấy kỳ vọng theo $f_{\hat X_1}(y)$ bằng tích phân $\int_0^\infty e^{-\lambda y}\,\mathrm{d}y = 1/\lambda$:
+\begin{align}
+  \mathcal{L}_{X_1^{\mathrm{out}}}(\zeta)
+  &= \sum_{n=0}^{p-1}(-1)^n\binom{p-1}{n}\frac{p}{1+\zeta(1-\rho)\mu_1}
+     \cdot \frac{1}{(n+1) + \frac{\zeta\rho\mu_1}{1+\zeta(1-\rho)\mu_1}} \nonumber\\
+  &= \sum_{n=0}^{p-1}(-1)^n\underbrace{\frac{p}{n+1}\binom{p-1}{n}}_{\binom{p}{n+1}}
+     \cdot \frac{1}{1 + \zeta\mu_1\frac{n(1-\rho)+1}{n+1}}.
+\end{align}
+Đặt $\mu_{1,n} = \mu_1\frac{n(1-\rho)+1}{n+1}$. Biến đổi Laplace ngược từng phân thức đơn giản $(1+\zeta\mu_{1,n})^{-1}$ cho ngay CDF dạng đóng chính xác của chặng 1 dưới CSI lỗi thời:
+\begin{equation}
+  F_1^{\mathrm{out}}(x;\rho) = \sum_{n=0}^{p-1}(-1)^n\binom{p}{n+1}\left[1 - \exp\!\left(-\frac{x}{\mu_{1,n}}\right)\right].
+  \label{eq:f_cdf_outdated}
+\end{equation}
+Kiểm tra hai biên: khi $\rho=1$, $\mu_{1,n}=\mu_1/(n+1)$ nên \eqref{eq:f_cdf_outdated} khớp hoàn toàn \eqref{eq:f_cdf1_binom}; khi $\rho=0$, $\mu_{1,n}=\mu_1$ nên $F_1^{\mathrm{out}}(x;0)=1-e^{-x/\mu_1}$ (chọn ngẫu nhiên). Khi $x/\mu_1\to 0$, khai triển $1-e^{-x/\mu_{1,n}}\sim x/\mu_{1,n}$ cho $F_1^{\mathrm{out}}(x;\rho)\sim c_{\mathrm{out}}(\rho)(x/\mu_1)$, trong đó dùng đồng nhất thức tích phân $\frac{1}{n(1-\rho)+1}=\int_0^1 u^{n(1-\rho)}\,\mathrm{d}u$:
+\begin{align}
+  c_{\mathrm{out}}(\rho)
+  &= \sum_{n=0}^{p-1}(-1)^n\binom{p}{n+1}\frac{n+1}{n(1-\rho)+1} \nonumber\\
+  &= p\sum_{n=0}^{p-1}(-1)^n\binom{p-1}{n}\int_0^1 u^{n(1-\rho)}\,\mathrm{d}u
+   = p\int_0^1\bigl(1 - u^{1-\rho}\bigr)^{p-1}\,\mathrm{d}u.
+  \label{eq:f_cout}
+\end{align}
+Với mọi $\rho\in[0,1)$, biểu thức dưới dấu tích phân $(1-u^{1-\rho})^{p-1}>0$ trên $(0,1)$ nên $c_{\mathrm{out}}(\rho)>0$. Do đó số hạng trội bậc thấp nhất của $F_1^{\mathrm{out}}(x;\rho)$ chỉ có bậc $1$ theo $1/\bar\gamma$, chứng minh rằng \textbf{CSI lỗi thời dù rất nhẹ ($\rho<1$) lập tức làm sụp đổ bậc phân tập hệ thống từ $\min(TN,M)$ xuống $1$}.

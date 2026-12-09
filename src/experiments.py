@@ -1,5 +1,13 @@
-"""Tái lập toàn bộ 8 hình gốc (Hình 2-9) của bài báo JCN 2022 và 3 thí nghiệm
+"""Tái lập toàn bộ 8 hình gốc (Fig. 2-9) của bài báo JCN 2022 và 3 thí nghiệm
 mở rộng mới (Hình 10-12), đồng thời xuất bảng dữ liệu CSV và đồ thị vector PDF.
+
+Cấu trúc tệp (đọc theo thứ tự chạy):
+    1. Lớp Experiments  : điều phối một điểm tính (giải tích + Monte Carlo) và ghi CSV/PDF.
+    2. chart/curve/subset: tiện ích vẽ đồ thị bán log và lọc dữ liệu.
+    3. benchmark()      : Fig. 2-7 (giao thức, T, (N,M), k, tiệm cận, độ trễ/Goodput).
+    4. optimization()   : Fig. 8-9 (tối ưu công suất PA và vị trí relay RL).
+    5. extensions()     : 3 mở rộng mới (Hình 10, 11, 12).
+    6. main()           : đọc tham số dòng lệnh, cấu hình phông chữ rồi gọi 3 hàm trên.
 
 Chạy từ thư mục gốc dự án:
     python -m src.experiments
@@ -26,6 +34,7 @@ from scipy.optimize import brentq
 from src.urllc import (
     Link,
     asymptotic,
+    cdfs,
     combine,
     hop_errors,
     monte_carlo,
@@ -36,9 +45,12 @@ from src.urllc import (
 )
 
 
+# Thư mục gốc dự án (cha của src/), dùng làm nơi lưu mặc định results/.
 ROOT = Path(__file__).resolve().parents[1]
+# Bảng màu thân thiện người mù màu (Okabe-Ito) và ký hiệu điểm Monte Carlo tương ứng.
 COLORS = ("#0072B2", "#C44E00", "#007F5F", "#7A3E9D", "#333333")
 MARKERS = ("o", "s", "^", "D", "v")
+# Nhãn trục dùng chung cho mọi hình để thống nhất thuật ngữ tiếng Việt.
 SNR_LABEL = r"SNR phát tổng $\bar{\gamma}$ (dB)"
 BLER_LABEL = "Tỷ lệ lỗi khối đầu cuối (BLER)"
 
@@ -47,18 +59,30 @@ class Experiments:
     """Bộ điều phối chạy giải tích, mô phỏng Monte Carlo và lưu CSV/PDF."""
 
     def __init__(self, output: Path, trials: int, seed: int, adaptive: bool = True):
+        """Tạo thư mục kết quả và lưu cấu hình mô phỏng.
+
+        output   : thư mục gốc, bên trong tạo data/ (CSV) và figures/ (PDF).
+        trials   : số gói cơ sở cho mỗi điểm Monte Carlo (mặc định 10^6).
+        seed     : hạt giống đầu tiên; mỗi điểm MC lấy một seed kế tiếp.
+        adaptive : bật dừng thích nghi ở vùng BLER nhỏ.
+        """
         self.data = output / "data"
         self.figures = output / "figures"
         self.data.mkdir(parents=True, exist_ok=True)
         self.figures.mkdir(parents=True, exist_ok=True)
         self.trials = trials
         self.adaptive = adaptive
+        # Bộ đếm seed tăng dần 20261204, 20261205, ... -> mỗi điểm MC có seed riêng,
+        # chạy lại cùng thứ tự sẽ ra đúng cùng kết quả (tái lập hoàn toàn).
         self.seeds = count(seed)
 
     def evaluate(self, link: Link, snr: float, protocol: str, simulate: bool) -> dict:
         """Tính đồng thời các mức BLER giải tích và (tùy chọn) ước lượng Monte Carlo."""
+        # BLER từng chặng theo xấp xỉ chuẩn Polyanskiy (cầu phương Gauss-Legendre của Eq. 7)
         first, second = hop_errors(link, snr)
+        # Ghép hai chặng theo giao thức: SDF = e1 + (1-e1)e2, FDF (XOR) = e1(1-e2) + (1-e1)e2
         normal_bler = combine(first, second, protocol)
+        # Một hàng CSV: tham số cấu hình + các mức BLER giải tích để so sánh trên cùng điểm
         row = {
             "T": link.antennas, "N": link.relays, "M": link.branches,
             "bits": link.bits, "k": link.blocklength, "D": link.distance,
@@ -67,7 +91,9 @@ class Experiments:
             "snr_db": snr, "protocol": protocol,
             "normal_first": first, "normal_second": second,
             "normal_bler": normal_bler,
+            # Tuyến tính hóa Makki -> công thức đóng Eqs. (11)-(12)
             "linear_bler": combine(*hop_errors(link, snr, "linear"), protocol),
+            # Tiệm cận cách 1 (tích phân mômen A_j) và cách 2 (trung điểm Riemann, A_j ~ theta^j)
             "asym_integral": asymptotic(link, snr),
             "asym_midpoint": asymptotic(link, snr, "midpoint"),
         }
@@ -90,22 +116,28 @@ class Experiments:
     def grid(self, links, values, parameter: str, protocol: str = "fdf", step: int = 2) -> list[dict]:
         """Quét một tham số trên danh sách cấu hình và lấy mẫu MC cách đều theo bước step."""
         rows = []
+        # links là danh sách (nhãn đường cong, cấu hình Link gốc, SNR cố định)
         for label, link, snr in links:
             for index, value in enumerate(values):
                 cur_link = link
                 cur_snr = snr
                 if parameter == "snr_db":
+                    # Quét theo trục SNR: giữ nguyên Link, chỉ đổi SNR
                     cur_snr = value
                 else:
+                    # Quét theo tham số khác (T, k, ...): tạo bản sao Link với giá trị mới
                     cur_link = replace(link, **{parameter: value})
                 rows.append({
                     "series": label,
+                    # Chỉ chạy Monte Carlo ở mỗi `step` điểm để tiết kiệm thời gian;
+                    # đường giải tích vẫn được tính trên toàn bộ lưới
                     **self.evaluate(cur_link, cur_snr, protocol, index % step == 0),
                 })
         return rows
 
     def write(self, name: str, rows: list[dict], fig=None) -> None:
         """Ghi bảng dữ liệu ra CSV (UTF-8) và lưu đồ thị vector PDF (nếu có)."""
+        # Hợp nhất tên cột của mọi hàng (giữ thứ tự xuất hiện) vì có hàng có cột MC, có hàng không
         keys = list(dict.fromkeys(key for row in rows for key in row))
         with (self.data / f"{name}.csv").open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, keys)
@@ -128,7 +160,10 @@ def chart(xlabel: str, ylim=(1e-6, 1.0), figsize=(3.48, 2.38)):
 def curve(ax, rows, x: str, color: str, label: str, marker: str,
           style: str = "-", method: str = "normal_bler"):
     """Vẽ đường giải tích và chồng ký hiệu rỗng Monte Carlo lên trục ax."""
+    # Đường liền/đứt: giá trị giải tích (mặc định cột normal_bler)
     ax.plot([r[x] for r in rows], [r[method] for r in rows], style, color=color, label=label)
+    # Ký hiệu rỗng: chỉ vẽ các điểm MC có ít nhất 1 lỗi (điểm 0 lỗi không biểu diễn được trên trục log,
+    # nhưng vẫn được lưu đầy đủ trong CSV)
     points = [r for r in rows if r.get("mc_errors", 0)]
     if points:
         ax.plot(
@@ -150,12 +185,13 @@ def benchmark(ex: Experiments) -> None:
     base = Link(distance=10.0, pathloss=0.0)
 
     # --- Hình 2: So sánh giao thức SDF và FDF (XOR) với T = 1, 2, 3 ---
-    snrs = list(range(0, 31))
+    snrs = list(range(0, 31))  # lưới SNR 0..30 dB, bước 1 dB
     rows = []
     fig, ax = chart(SNR_LABEL, (1e-5, 1.15))
-    series_cache = []
+    series_cache = []  # giữ lại dữ liệu để vẽ lại trong ô phóng to
     for t, color, marker in zip((1, 2, 3), COLORS, MARKERS):
         link = replace(base, antennas=t)
+        # Mỗi T vẽ 2 đường: SDF (nét liền) và FDF-XOR (nét đứt); MC mỗi 6 dB
         for protocol, style in (("sdf", "-"), ("fdf", "--")):
             label = f"T={t}, {protocol.upper()}"
             series = ex.grid([(label, link, 0)], snrs, "snr_db", protocol, step=6)
@@ -175,12 +211,14 @@ def benchmark(ex: Experiments) -> None:
     ex.write("fig2_protocols", rows, fig)
 
     # --- Hình 3 (ảnh hưởng T) và Hình 5 (ảnh hưởng k) ---
+    # Hai hình dùng chung khung: 3 đường ứng với SNR = 10, 15, 20 dB, chỉ khác tham số quét
     snrs_sel = (10, 15, 20)
     links = [(f"{snr} dB", base, snr) for snr in snrs_sel]
     for filename, parameter, column, values, label, ylim in (
         ("fig3_source_antennas", "antennas", "T", range(1, 11), r"Số anten phát $T$", (1e-5, 1.0)),
         ("fig5_blocklength", "blocklength", "k", range(100, 901, 25), r"Chiều dài khối $k$ (CU)", (1e-7, 1.1)),
     ):
+        # Fig. 3 giữ (N,M)=(2,3) mặc định; Fig. 5 dùng (T,N,M)=(2,4,3) nên đặt relays=4
         scenarios = (
             links if parameter == "antennas"
             else [(name, replace(link, relays=4), snr) for name, link, snr in links]
@@ -197,10 +235,11 @@ def benchmark(ex: Experiments) -> None:
     rows = []
     annotated_cells = {(1, 1), (6, 1), (1, 6), (3, 3), (6, 6)}
     for snr, ax in zip((5, 10, 15), axes):
-        grid = np.zeros((6, 6))
+        grid = np.zeros((6, 6))  # hàng = M (anten thu), cột = N (số relay)
         for n in range(1, 7):
             for m in range(1, 7):
                 link = replace(base, relays=n, branches=m)
+                # Chạy MC tại 9 ô (N, M thuộc {1,3,6}) để kiểm chứng bản đồ nhiệt
                 row = ex.evaluate(link, snr, "fdf", n in (1, 3, 6) and m in (1, 3, 6))
                 grid[m - 1, n - 1] = row["normal_bler"]
                 rows.append({"series": f"{snr} dB", **row})
@@ -223,11 +262,13 @@ def benchmark(ex: Experiments) -> None:
     ex.write("fig4_relay_receive_grid", rows, fig)
 
     # --- Hình 6: Đối chiếu Tuyến tính hóa, Xấp xỉ chuẩn, Tiệm cận và Monte Carlo ---
+    # Lưới SNR 0..18 dB để vẽ, thêm 25..40 dB để đo độ dốc tiệm cận (bậc phân tập) ghi vào CSV
     links = [(f"$k={k}$ CU", replace(base, relays=4, blocklength=k), 0) for k in (256, 512, 1024)]
     rows = ex.grid(links, list(range(19)) + [25, 30, 35, 40], "snr_db", step=3)
     fig, ax = chart(SNR_LABEL, (1e-6, 2.2))
     for (name, _, _), color, marker in zip(links, COLORS, MARKERS):
         series = subset(rows, name)
+        # Nét liền + MC: tuyến tính hóa (11)-(12); chấm: xấp xỉ chuẩn (7); gạch: tiệm cận tích phân
         curve(ax, series, "snr_db", color, name, marker, method="linear_bler")
         ax.plot([r["snr_db"] for r in series], [r["normal_bler"] for r in series], ":", color=color)
         ax.plot([r["snr_db"] for r in series], [r["asym_integral"] for r in series], "--", color=color)
@@ -251,16 +292,20 @@ def benchmark(ex: Experiments) -> None:
     )
     fig, axes = plt.subplots(1, 2, figsize=(7.05, 2.38), layout="constrained")
     metrics = []
+    # BLER chỉ cần tính một lần theo k; độ trễ và Goodput được suy ra cho từng hệ số giải mã alpha
     for alpha, color, marker in zip((0.5, 1.5, 2.5), COLORS, MARKERS):
         series = []
         for row in rows:
             k = row["k"]
+            # Độ trễ kỳ vọng SDF: tau = (1+alpha) k (2 - e1)  [chặng 2 chỉ diễn ra khi relay giải đúng]
             latency = (1.0 + alpha) * k * (2.0 - row["normal_first"])
+            # Goodput: g = beta (1 - BLER_SDF) / tau  (bit hữu ích trên mỗi CU)
             record = {
                 **row, "alpha": alpha, "latency_cu": latency,
                 "goodput_bpcu": base.bits * (1.0 - row["normal_bler"]) / latency,
             }
             if "mc_bler" in row:
+                # Cùng công thức nhưng thay BLER giải tích bằng ước lượng Monte Carlo
                 mc_latency = (1.0 + alpha) * k * (2.0 - row["mc_first_bler"])
                 record.update(
                     mc_latency_cu=mc_latency,
@@ -289,6 +334,8 @@ def benchmark(ex: Experiments) -> None:
     ex.write("fig7_latency_goodput", metrics, fig)
 
     # --- Bảng đối chiếu quy ước chuẩn hóa kênh (unit_mean vs D=1 vs D=10) ---
+    # So sánh 3 quy ước: độ lợi đơn vị (dùng cho Fig. 2-7), luật d^-3 với D=1, và D=10 như ghi
+    # trong Mục V-A của [3]. Kết quả cho thấy chỉ quy ước độ lợi đơn vị khớp trục SNR của bài gốc.
     comparison = []
     for label, link in (("unit_mean", base), ("distance_D1", Link()), ("distance_D10", Link(distance=10.0))):
         for t in (1, 10):
@@ -302,19 +349,24 @@ def benchmark(ex: Experiments) -> None:
 def optimization(ex: Experiments) -> None:
     """Tái lập Hình 8 (tối ưu công suất PA) và Hình 9 (tối ưu vị trí relay RL)."""
     summary = []
+    # strategy = "power" -> tối ưu phi (Fig. 8, giữ s=0.7); "location" -> tối ưu s (Fig. 9, giữ phi=0.7)
     for strategy, filename in (("power", "fig8_power"), ("location", "fig9_location")):
         fig, ax = chart(SNR_LABEL, (1e-7, 1.15))
         rows = []
         series_map = {}
+        # Hai cấu hình của bài gốc: (1,2,2) có TN = M (nghiệm đóng), (2,3,4) cần lặp Newton-Raphson
         for (t, n, m), color, marker in zip(((1, 2, 2), (2, 3, 4)), COLORS, MARKERS):
-            base = Link(antennas=t, relays=n, branches=m)
+            base = Link(antennas=t, relays=n, branches=m)  # mặc định D=1, eta=3, phi=s=0.7
+            # Mốc so sánh: chia đều (phi=0.5 hoặc s=0.5)
             baseline = replace(base, **{strategy: 0.5})
+            # Mỗi lựa chọn là hàm snr -> Link, vì nghiệm tối ưu nói chung phụ thuộc SNR
             choices = (
                 ("equal", "Mốc đều", lambda snr: baseline, "--"),
                 ("optimized", "Tối ưu", lambda snr: optimized(base, snr, strategy), "-"),
             )
             thresholds = []
             for method, label_vi, link_at, linestyle in choices:
+                # Lưới -5..35 dB, chạy MC mỗi 7 dB
                 series = [
                     {"series": method, **ex.evaluate(link_at(snr), snr, "fdf", snr % 7 == 0)}
                     for snr in range(-5, 36)
@@ -322,9 +374,11 @@ def optimization(ex: Experiments) -> None:
                 rows.extend(series)
                 curve(ax, series, "snr_db", color, f"({t},{n},{m}) {label_vi}", marker, linestyle)
                 series_map[(t, n, m, method)] = (series, color, linestyle)
+                # Tìm SNR cần thiết để BLER_SDF = 10^-5 bằng phương pháp Brent trên [5, 50] dB
                 snr_target = brentq(lambda snr: combine(*hop_errors(link_at(snr), snr)) - 1e-5, 5, 50)
                 thresholds.append(snr_target)
             equal, opt = thresholds
+            # Ghi lại nghiệm tối ưu và số bước lặp Newton-Raphson tại chính SNR mục tiêu
             if strategy == "power":
                 frac, iters = newton_raphson_power(base, opt)
             else:
@@ -359,8 +413,8 @@ def extensions(ex: Experiments) -> None:
     # =========================================================================
     fig, axes = plt.subplots(1, 2, figsize=(7.05, 2.45), layout="constrained")
     ax_left, ax_right = axes
-    ext1_rows = []
-    joint_summary = []
+    ext1_rows = []       # dữ liệu đường cong Hình 10(a)
+    joint_summary = []   # bảng ngưỡng SNR @ 10^-5 cho 5 chiến lược
 
     # (a) So sánh 4 chiến lược trên cấu hình (2,3,4) với D=1, eta=3
     base_234 = Link(antennas=2, relays=3, branches=4, distance=1.0, pathloss=3.0)
@@ -379,6 +433,8 @@ def extensions(ex: Experiments) -> None:
     # Tổng hợp ngưỡng SNR mục tiêu 10^-5 cho cả hai cấu hình (1,2,2) và (2,3,4)
     for (t, n, m) in ((1, 2, 2), (2, 3, 4)):
         b = Link(antennas=t, relays=n, branches=m, distance=1.0, pathloss=3.0)
+        # Mỗi dòng brentq giải BLER_SDF(snr) = 10^-5 cho một chiến lược:
+        #   eq: (0.5,0.5) | asym: (0.7,0.7) của bài gốc | pa: chỉ tối ưu phi | rl: chỉ tối ưu s | jt: đồng thời
         eq_snr = brentq(lambda snr: combine(*hop_errors(replace(b, power=0.5, location=0.5), snr)) - 1e-5, 0, 45)
         asym_snr = brentq(lambda snr: combine(*hop_errors(replace(b, power=0.7, location=0.7), snr)) - 1e-5, 0, 45)
         pa_snr = brentq(lambda snr: combine(*hop_errors(optimized(replace(b, location=0.7), snr, "power"), snr)) - 1e-5, 0, 45)
@@ -402,15 +458,18 @@ def extensions(ex: Experiments) -> None:
 
     # (b) Mặt mức hàm mục tiêu lồi chặt log10(J(phi, s)) cho (2,3,4) tại SNR = 10 dB
     grid_vals = np.linspace(0.15, 0.92, 160)
-    P, S = np.meshgrid(grid_vals, grid_vals)
-    theta = np.expm1(base_234.rate * np.log(2.0))
-    g10 = 10.0 ** (10.0 / 10.0)
-    p_ord, m_ord = base_234.order, base_234.branches
+    P, S = np.meshgrid(grid_vals, grid_vals)  # P = phi (trục hoành), S = s (trục tung)
+    theta = np.expm1(base_234.rate * np.log(2.0))  # ngưỡng SNR theta = 2^r - 1
+    g10 = 10.0 ** (10.0 / 10.0)                    # SNR 10 dB ở thang tuyến tính
+    p_ord, m_ord = base_234.order, base_234.branches  # p = TN = 6, M = 4
+    # Hàm mục tiêu tiệm cận (Eq. f_obj) với D=1, eta=3:
+    #   J = [theta s^3 / (phi g)]^p + (1/M!) [theta (1-s)^3 / ((1-phi) g)]^M,  M! = 4! = 24
     Z = (theta * S**3.0 / (P * g10)) ** p_ord + (theta * (1.0 - S) ** 3.0 / ((1.0 - P) * g10)) ** m_ord / 24.0
     levels = np.linspace(-6.0, -2.5, 15)
     cf = ax_right.contourf(P, S, np.log10(Z), levels=levels, cmap="viridis_r", extend="both")
     ax_right.contour(P, S, np.log10(Z), levels=levels, colors="white", linewidths=0.35, alpha=0.55)
     ax_right.plot(grid_vals, grid_vals, "--", color="#111111", lw=1.0, label=r"Đường $\phi = s$")
+    # Đánh dấu nghiệm của từng chiến lược tại 10 dB để thấy cực tiểu toàn cục nằm trên đường chéo
     s_opt10, _ = newton_raphson_joint(base_234, 10.0)
     phi_pa10, _ = newton_raphson_power(replace(base_234, location=0.7), 10.0)
     s_rl10, _ = newton_raphson_location(replace(base_234, power=0.7), 10.0)
@@ -447,6 +506,7 @@ def extensions(ex: Experiments) -> None:
         ser = [{"series": label, **ex.evaluate(link_rx, snr, "sdf", snr % 4 == 0)} for snr in snrs_rx]
         ext2_rows.extend(ser)
         curve(ax_a, ser, "snr_db", color, label, mk, ls)
+        # SNR tại BLER = 10^-5; hiệu SC - MRC được so với lý thuyết (10/M) log10(M!) dB
         snr_1e5 = brentq(lambda s: combine(*hop_errors(link_rx, s)) - 1e-5, 0, 50)
         rx_summary.append({"panel": "mrc_vs_sc", "case": label, "snr_1e5_db": snr_1e5})
     ax_a.set(title=r"(a) Bộ thu đích MRC và SC ($T=2, N=4$)", xlabel=SNR_LABEL,
@@ -465,12 +525,13 @@ def extensions(ex: Experiments) -> None:
         (0.00, r"$\rho = 0.00$ (Ngẫu nhiên)", COLORS[4], "-", "v"),
     )
     for rho_val, label, color, ls, mk in rho_specs:
+        # rho = hệ số tương quan công suất giữa CSI lúc chọn relay và kênh lúc phát (Eq. f_outdated)
         link_csi = replace(base_unit, rho=rho_val)
         ser = [{"series": f"rho={rho_val:.2f}", **ex.evaluate(link_csi, snr, "sdf", snr % 6 == 0)}
                for snr in snrs_csi]
         ext2_rows.extend(ser)
         curve(ax_b, ser, "snr_db", color, label, mk, ls)
-        # Đo dốc đuôi thực nghiệm trên 25-35 dB
+        # Đo dốc đuôi thực nghiệm trên 25-35 dB: dốc = log10(BLER_25 / BLER_35) vì 10 dB = 1 decade SNR
         b25 = combine(*hop_errors(link_csi, 25.0))
         b35 = combine(*hop_errors(link_csi, 35.0))
         rx_summary.append({
@@ -498,18 +559,15 @@ def extensions(ex: Experiments) -> None:
         err_lin, err_rie = [], []
         for k in k_vals:
             lk = replace(base_unit, bits=k, blocklength=k)  # giữ r = 2*k/k = 2 bit/CU
+            # Chuẩn so sánh: xấp xỉ chuẩn Polyanskiy tính bằng cầu phương (Eq. 7)
             exact = combine(*hop_errors(lk, snr_db, "normal"))
+            # Xấp xỉ 1: tuyến tính hóa Makki (công thức đóng Eqs. 11-12)
             lin = combine(*hop_errors(lk, snr_db, "linear"))
-            # Xấp xỉ Riemann bậc nhất trực tiếp: F_i(theta)
+            # Xấp xỉ 2: Riemann bậc nhất epsilon_i ~ F_i(theta), dùng CDF chính xác tại theta = 2^r - 1
             theta_val = np.expm1(lk.rate * np.log(2.0))
-            f1_th, f2_th = (
-                (-np.expm1(-theta_val / lk.means(snr_db)[0])) ** lk.order,
-                asymptotic(lk, snr_db, "midpoint"),
-            )
-            # Dùng CDF chính xác tại theta cho xấp xỉ Riemann phi tiệm cận
-            from src.urllc import cdfs
             r1, r2 = cdfs(theta_val, lk.means(snr_db), lk.order, lk.branches)
             rie = combine(float(r1), float(r2), "sdf")
+            # Sai số tương đối (%) so với xấp xỉ chuẩn
             rel_lin = abs(lin - exact) / exact * 100.0
             rel_rie = abs(rie - exact) / exact * 100.0
             err_lin.append(rel_lin)
@@ -533,8 +591,10 @@ def extensions(ex: Experiments) -> None:
     # (b) Bản đồ miền khả thi URLLC trên (beta, k) tại SNR = 20 dB, (2,4,3), alpha = 1.5, 3 us/CU
     betas = np.arange(32, 321, 8)
     ks = np.arange(100, 761, 15)
+    # Ô NaN = không khả thi (BLER > 10^-5), sẽ tô màu xám trên bản đồ
     gp_map = np.full((len(betas), len(ks)), np.nan)
     tau_ms_map = np.zeros((len(betas), len(ks)))
+    # Cấu hình tốt nhất dạng (goodput, k, beta, BLER, tau_ms) cho 2 ràng buộc độ trễ
     best_5ms = (-1.0, 0, 0, 0.0, 0.0)
     best_10ms = (-1.0, 0, 0, 0.0, 0.0)
     alpha_val = 1.5
@@ -545,16 +605,18 @@ def extensions(ex: Experiments) -> None:
             lk = replace(base_unit, bits=int(beta), blocklength=int(k))
             e1, e2 = hop_errors(lk, 20.0)
             bler = combine(e1, e2, "sdf")
-            tau_cu = (1.0 + alpha_val) * k * (2.0 - e1)
-            tau_ms = tau_cu * cu_us / 1000.0
+            tau_cu = (1.0 + alpha_val) * k * (2.0 - e1)  # độ trễ kỳ vọng (CU)
+            tau_ms = tau_cu * cu_us / 1000.0              # đổi sang mili-giây
             tau_ms_map[bi, ki] = tau_ms
             gp = beta * (1.0 - bler) / tau_cu
+            # Chỉ xét Goodput ở các ô đạt độ tin cậy URLLC (BLER <= 10^-5)
             if bler <= 1e-5:
                 gp_map[bi, ki] = gp
                 if tau_ms <= 5.0 and gp > best_5ms[0]:
                     best_5ms = (gp, int(k), int(beta), bler, tau_ms)
                 if tau_ms <= 10.0 and gp > best_10ms[0]:
                     best_10ms = (gp, int(k), int(beta), bler, tau_ms)
+            # Lưu thưa (mỗi 4 ô theo mỗi chiều) để CSV gọn nhưng vẫn đủ để vẽ lại
             if bi % 4 == 0 and ki % 4 == 0:
                 ext3_rows.append({
                     "panel": "feasible_map", "snr_db": 20, "k": int(k), "bits": int(beta),
@@ -589,6 +651,8 @@ def extensions(ex: Experiments) -> None:
 
 
 def main() -> None:
+    """Điểm vào chương trình: đọc tham số, cấu hình phông chữ và chạy toàn bộ thí nghiệm."""
+    # Tham số dòng lệnh (giá trị mặc định chính là cấu hình sinh kết quả trong báo cáo)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trials", type=int, default=1_000_000, help="Số gói cơ sở mỗi điểm Monte Carlo")
     parser.add_argument("--seed", type=int, default=20261204, help="Seed khởi đầu đảm bảo tái lập")
@@ -613,9 +677,10 @@ def main() -> None:
     })
 
     ex = Experiments(args.output, args.trials, args.seed, adaptive=not args.no_adaptive)
-    benchmark(ex)
-    optimization(ex)
-    extensions(ex)
+    # Thứ tự cố định để chuỗi seed luôn giống nhau giữa các lần chạy
+    benchmark(ex)      # Fig. 2-7 + bảng chuẩn hóa
+    optimization(ex)   # Fig. 8-9 + target_snr.csv
+    extensions(ex)     # Hình 10-12 + các bảng tóm tắt mở rộng
 
 
 if __name__ == "__main__":

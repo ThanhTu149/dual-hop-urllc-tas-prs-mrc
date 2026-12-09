@@ -1,0 +1,77 @@
+\chapter{BẢNG ĐỐI CHIẾU CHUẨN HÓA KÊNH VÀ KIỂM THỬ}\label{app:f_norm}
+
+Bảng~\ref{tab:f_norm} trích xuất số liệu từ \texttt{results/data/normalization.csv}, cho thấy tác động trực tiếp của ba quy ước chuẩn hóa độ lợi kênh lên các mốc đánh giá của Fig.~3 và Fig.~5 trong \cite{linh}.
+
+\begin{table}[!htbp]
+\caption{Đối chiếu BLER giữa ba quy ước chuẩn hóa độ lợi kênh tại $\bar\gamma=20$~dB ($\phi=0.7$, $s=0.7$)}
+\label{tab:f_norm}
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\textbf{Cấu hình kịch bản (20~dB)} & \textbf{Đơn vị ($\eta=0$)} & \textbf{$d^{-3}$ ($D=1$)} & \textbf{$d^{-3}$ ($D=10$)} \\
+\midrule
+Fig.~3: $(1,2,3)$, $k=256$ (FDF) & $1.94\times 10^{-3}$ & $2.15\times 10^{-4}$ & $4.93\times 10^{-1}$ \\
+Fig.~3: $(10,2,3)$, $k=256$ (FDF) & $1.59\times 10^{-4}$ & $3.37\times 10^{-9}$ & $4.93\times 10^{-1}$ \\
+Fig.~5: $(2,4,3)$, $k=100$ (SDF) & $1.08\times 10^{-1}$ & $5.18\times 10^{-6}$ & $1.00$ \\
+Fig.~5: $(2,4,3)$, $k=450$ (SDF) & $1.06\times 10^{-5}$ & $2.15\times 10^{-10}$ & $9.78\times 10^{-1}$ \\
+Fig.~5: $(2,4,3)$, $k=900$ (SDF) & $7.06\times 10^{-7}$ & $1.41\times 10^{-11}$ & $4.62\times 10^{-1}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:f_verify_summary} tóm tắt sáu nhóm kiểm thử tự động trong \texttt{src/verify.py} đã đạt $100\%$.
+
+\begin{table}[!htbp]
+\caption{Tổng hợp kết quả chạy bộ kiểm thử tự động \texttt{python -m src.verify}}
+\label{tab:f_verify_summary}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}p{0.51\textwidth} c@{}}
+\toprule
+\textbf{Hạng mục kiểm thử} & \textbf{Tiêu chí đối chiếu độc lập} & \textbf{Kết quả} \\
+\midrule
+Tích phân BLER chuẩn & So sánh Gauss--Legendre 128 nút với \texttt{scipy.integrate.quad} ($\text{rtol}\le 10^{-8}$) & Đạt \\
+Công thức đóng Eqs.~(11)--(12) & So sánh \texttt{hop\_errors\_closed\_form} với cầu phương tuyến tính hóa ($\text{atol}\le 10^{-12}$) & Đạt \\
+Bậc phân tập \& dịch 30~dB & Dốc đuôi $65$--$75$~dB khớp $\min(TN,M)$ ($\pm 0.015$); dịch $D=1\to 10$ khớp $10^{-13}$ & Đạt \\
+Newton--Raphson PA/RL & So sánh với \texttt{minimize\_scalar} ($\text{atol}\le 10^{-7}$) và nghiệm đóng $TN=M$ ($10^{-12}$) & Đạt \\
+Ba phần mở rộng mới & Kiểm chứng cực tiểu toàn cục lưới 2D ($\phi^*=s^*$), tổn hao SC/MRC và bậc phân tập 1 khi $\rho<1$ & Đạt \\
+Bao phủ Monte Carlo & Khoảng tin cậy Wilson 95\% trên 239 điểm hợp lệ toàn bộ 11 hình & \textbf{228/239 (95.4\%)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\chapter{CẤU TRÚC MÃ NGUỒN VÀ HƯỚNG DẪN TÁI LẬP}
+
+\section{Danh mục tệp trong kho lưu trữ dự án}
+
+Toàn bộ mã nguồn, dữ liệu, báo cáo chi tiết và bài báo tóm tắt IEEE được lưu trữ công khai tại:\\
+\noindent\url{https://github.com/ThanhTu149/dual-hop-urllc-tas-prs-mrc}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \texttt{src/urllc.py}: Lõi giải tích và bộ mô phỏng Monte Carlo thích nghi có chú thích tiếng Việt theo từng phương trình.
+  \item \texttt{src/experiments.py}: Chương trình chạy tái lập 8 kịch bản gốc (Fig.~2--9 của \cite{linh}) và 3 kịch bản mở rộng, xuất 16 tệp CSV và 11 đồ thị vector PDF.
+  \item \texttt{src/verify.py}: Bộ kiểm thử toán học và thống kê tự động.
+  \item \texttt{results/data/*.csv} (16 tệp) và \texttt{results/figures/*.pdf} (11 đồ thị vector).
+  \item \texttt{report/full/BaoCao\_CaNhan.tex}, \texttt{BaoCao\_CaNhan.pdf}: Báo cáo chi tiết chuẩn UTH.
+  \item \texttt{report/ieee/paper.tex}, \texttt{paper.pdf}: Bài báo tóm tắt \texttt{IEEEtran} hai cột dài 11 trang.
+  \item \texttt{requirements.txt} và \texttt{README.md}: Thư viện cố định phiên bản và hướng dẫn chạy.
+\end{itemize}
+
+\section{Hướng dẫn tái lập trên Windows PowerShell}
+
+Cài đặt môi trường Python 3.11+, chạy toàn bộ mô phỏng và kiểm thử:
+{\footnotesize\begin{verbatim}
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m src.experiments
+.\.venv\Scripts\python -m src.verify
+\end{verbatim}}
+
+\noindent Biên dịch lại báo cáo chi tiết (3 lần) và bản IEEE (2 lần) bằng XeLaTeX (MiKTeX 25.12):
+{\footnotesize\begin{verbatim}
+Set-Location report\full
+1..3 | % { xelatex -halt-on-error -interaction=nonstopmode BaoCao_CaNhan.tex }
+
+Set-Location ..\ieee
+1..2 | % { xelatex -halt-on-error -interaction=nonstopmode paper.tex }
+\end{verbatim}}
